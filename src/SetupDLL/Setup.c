@@ -1864,7 +1864,7 @@ BOOL DoRegUninstall_Dll (MSIHANDLE hInstaller, BOOL bRemoveDeprecated)
 		HKEY hKey;
 
 		GetStartupRegKeyName (regk, sizeof(regk));
-		DeleteRegistryValue (regk, L"VeraCrypt");
+		DeleteRegistryValue (regk, L"Paladin Crypt");
 
 		// The following is done by MSI, so we skip it
 		// DeleteRegistryKey (HKEY_LOCAL_MACHINE, L"Software\\Classes\\.hc");
@@ -1873,12 +1873,12 @@ BOOL DoRegUninstall_Dll (MSIHANDLE hInstaller, BOOL bRemoveDeprecated)
 		SetPrivilege (SE_TAKE_OWNERSHIP_NAME, TRUE);
 
 		// clean MuiCache list from VeraCrypt entries
-		SearchAndDeleteRegistrySubString (HKEY_CLASSES_ROOT, L"Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache", L"VeraCrypt", FALSE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_CLASSES_ROOT, L"Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache", L"PaladinCrypt", FALSE, NULL);
 
 		// clean other VeraCrypt entries from all users
 		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.hc", NULL, TRUE, NULL);
-		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Persisted", L"VeraCrypt", TRUE, NULL);
-		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartPage\\NewShortcuts", L"VeraCrypt", TRUE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Persisted", L"PaladinCrypt", TRUE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartPage\\NewShortcuts", L"PaladinCrypt", TRUE, NULL);
 
 		if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"SYSTEM", 0, KEY_ALL_ACCESS | WRITE_DAC | WRITE_OWNER, &hKey) == ERROR_SUCCESS)
 		{
@@ -1949,7 +1949,7 @@ BOOL DoApplicationDataUninstall_Dll (MSIHANDLE hInstaller)
 	MSILog(hInstaller, MSI_INFO_LEVEL, GetString("REMOVING_APPDATA"));
 
 	SHGetFolderPath (NULL, CSIDL_APPDATA, NULL, 0, path);
-	StringCbCatW (path, sizeof(path), L"\\VeraCrypt\\");
+	StringCbCatW (path, sizeof(path), L"\\Paladin Crypt\\");
 
 	// Delete favorite volumes file
 	StringCbPrintfW (path2, sizeof(path2), L"%s%s", path, TC_APPD_FILENAME_FAVORITE_VOLUMES);
@@ -1977,7 +1977,7 @@ BOOL DoApplicationDataUninstall_Dll (MSIHANDLE hInstaller)
 	StatDeleteFile (path2, FALSE);
 
 	SHGetFolderPath (NULL, CSIDL_APPDATA, NULL, 0, path);
-	StringCbCatW (path, sizeof(path), L"\\VeraCrypt");
+	StringCbCatW (path, sizeof(path), L"\\Paladin Crypt");
 	MSILog(hInstaller, MSI_INFO_LEVEL, L"REMOVING %s", path);
 	if (!StatRemoveDirectory (path))
 	{
@@ -2875,8 +2875,8 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostInstall(MSIHANDLE hInstaller)
 
 		EnableWow64FsRedirection (FALSE);
 
-		wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
-		wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", true);
+		wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
+		wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", true);
 		wstring favoritesFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, false);
 		wstring favoritesLegacyFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, true);
 
@@ -3747,8 +3747,8 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostUninstall(MSIHANDLE hInstaller)
 	{
 		EnableWow64FsRedirection (FALSE);
 
-		wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
-		wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", true);
+		wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
+		wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", true);
 		wstring favoritesFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, false);
 		wstring favoritesLegacyFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, true);
 

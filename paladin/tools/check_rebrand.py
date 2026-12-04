@@ -102,5 +102,19 @@ check(not left, "2.1g no VeraCrypt GUIDs left in IDL/RGS/WiX (%s)" % (left[:3] o
 rgs_t = text("src/Setup/ComSetup.rgs") + text("src/SetupDLL/ComSetup.rgs")
 check(not re.search(r"\bVeraCrypt", rgs_t), "2.1g COM ProgIDs/AppId exe names are PaladinCrypt")
 
+# ---- 2.1f folders, autostart, cleanup, and code that composes binary names (coexistence + 2.1e couplings)
+old_dir = re.compile(r'(?<!EFI)\\\\VeraCrypt(?=\\\\|")|L"VeraCrypt\\\\|_T\(TC_APP_NAME\)\s*(?:L|_T\()"[^"]*\.exe|L"\\\\VeraCrypt (?:Format|Setup)"|L"\\\\VeraCryptExpander"|wcsstr \(szFiles\[i\], L"VeraCrypt')
+hits = grep_src(old_dir, (".c", ".cpp", ".h"))
+check(not hits, "2.1f no VeraCrypt app/config/start-menu/traveler paths or composed exe names (%s)" % (", ".join(hits[:5]) or "none"))
+for f in ("src/Common/Dlgcode.c", "src/Setup/Setup.c", "src/SetupDLL/Setup.c"):
+    t = text(f)
+    check('regk, L"VeraCrypt"' not in t and not re.search(r'SearchAndDeleteRegistrySubString \([^;]*L"VeraCrypt"', t),
+          "2.1f %s: Run value / MuiCache cleanup no longer target VeraCrypt" % f.split("/")[-2] + "/" + f.split("/")[-1])
+check('#define TC_EXE_BASENAME' in text("src/Common/Tcdefs.h"), "2.1f TC_EXE_BASENAME defined")
+wx = text("src/Release/Setup Files/Product64.wxs") + text("src/Release/Setup Files/ProductARM64.wxs")
+check(wx.count('<Directory Id="APPLICATIONROOTFOLDER" Name="Paladin Crypt">') == 2, "2.1f MSI install folder 'Paladin Crypt'")
+# NOTE 2.2: TC_APP_NAME is also matched against the DCS/MBR boot loader bytes (BootEncryption.cpp) -- keep a
+# separate "VeraCrypt" signature constant there when the display name changes.
+
 print("%s: %d failure(s)" % ("FAILED" if fails else "OK", len(fails)))
 sys.exit(1 if fails else 0)

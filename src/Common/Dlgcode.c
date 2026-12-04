@@ -10774,7 +10774,7 @@ BOOL IsNonInstallMode ()
 			// We can't use GetConfigPath() here because it would call us back (indirect recursion)
 			if (SUCCEEDED(SHGetFolderPath (NULL, CSIDL_APPDATA, NULL, 0, path)))
 			{
-				StringCbCatW (path, MAX_PATH * 2, L"\\VeraCrypt\\");
+				StringCbCatW (path, MAX_PATH * 2, L"\\Paladin Crypt\\");
 				StringCbCatW (path, MAX_PATH * 2, TC_APPD_FILENAME_SYSTEM_ENCRYPTION);
 
 				if (FileExists (path))
@@ -10889,10 +10889,10 @@ void ManageStartupSeq (void)
 			if (bMountDevicesOnLogon) StringCbCatW (exe, MAX_PATH * 2, L" /a devices");
 			if (bMountFavoritesOnLogon) StringCbCatW (exe, MAX_PATH * 2, L" /a favorites");
 
-			WriteRegistryString (regk, L"VeraCrypt", exe);
+			WriteRegistryString (regk, L"Paladin Crypt", exe);
 		}
 		else
-			DeleteRegistryValue (regk, L"VeraCrypt");
+			DeleteRegistryValue (regk, L"Paladin Crypt");
 	}
 }
 
@@ -11101,7 +11101,7 @@ wchar_t *GetConfigPath (wchar_t *fileName)
 
 	if (SUCCEEDED(SHGetFolderPath (NULL, CSIDL_APPDATA | CSIDL_FLAG_CREATE, NULL, 0, path)))
 	{
-		StringCchCatW (path, (MAX_PATH * 2), L"\\VeraCrypt\\");
+		StringCchCatW (path, (MAX_PATH * 2), L"\\Paladin Crypt\\");
 		CreateDirectory (path, NULL);
 		StringCchCatW (path, (MAX_PATH * 2), fileName);
 	}
@@ -11118,7 +11118,7 @@ wchar_t *GetProgramConfigPath (wchar_t *fileName)
 
 	if (SUCCEEDED (SHGetFolderPath (NULL, CSIDL_COMMON_APPDATA | CSIDL_FLAG_CREATE, NULL, 0, path)))
 	{
-		StringCchCatW (path, (MAX_PATH * 2), L"\\VeraCrypt\\");
+		StringCchCatW (path, (MAX_PATH * 2), L"\\Paladin Crypt\\");
 		CreateDirectory (path, NULL);
 		StringCchCatW (path, (MAX_PATH * 2), fileName);
 	}
@@ -15292,7 +15292,7 @@ void GetInstallationPath (HWND hwndDlg, wchar_t* szInstallPath, DWORD cchSize, B
 				StringCbCopyW (path, sizeof (path), s.c_str());
 		}
 
-		StringCbCatW (path, sizeof(path), L"\\VeraCrypt\\");
+		StringCbCatW (path, sizeof(path), L"\\Paladin Crypt\\");
 		StringCchCopyW (szInstallPath, cchSize, path);
 	}
 

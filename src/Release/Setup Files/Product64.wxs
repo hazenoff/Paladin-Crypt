@@ -215,7 +215,7 @@
 				<!-- Reference C:\Program Files\VeraCrypt -->
 				<!-- The directory is not created here, instead if is implicitly created when we install files using { Component, Files } ... -->
 				<!-- The creation can be forced without installing files by setting CreateFolder inside Component -->
-				<Directory Id="APPLICATIONROOTFOLDER" Name="VeraCrypt">
+				<Directory Id="APPLICATIONROOTFOLDER" Name="Paladin Crypt">
 				
 					<!-- Reference C:\Program Files\VeraCrypt\Languages -->
 					<Directory Id="LANGUAGESFOLDER" Name="Languages"/>

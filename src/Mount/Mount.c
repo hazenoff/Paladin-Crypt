@@ -2149,7 +2149,7 @@ static void LaunchVolCreationWizard (HWND hwndDlg, const wchar_t *arg, BOOL bEle
 		wchar_t* suffix = NULL;
 		ZeroMemory (&si, sizeof (si));
 
-		StringCbCopyW (formatExeName, sizeof (formatExeName), L"\\VeraCrypt Format");
+		StringCbCopyW (formatExeName, sizeof (formatExeName), L"\\PaladinCrypt Format");
 
 		// check if there is a suffix in VeraCrypt file name
 		// in order to use the same for "VeraCrypt Format"
@@ -2212,7 +2212,7 @@ static void LaunchVolExpander (HWND hwndDlg)
 		wchar_t expanderExeName[64];
 		wchar_t* suffix = NULL;
 
-		StringCbCopyW (expanderExeName, sizeof (expanderExeName), L"\\VeraCryptExpander");
+		StringCbCopyW (expanderExeName, sizeof (expanderExeName), L"\\PaladinCryptExpander");
 
 		// check if there is a suffix in VeraCrypt file name
 		// in order to use the same for "VeraCrypt Format"
@@ -5438,7 +5438,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 			WaitCursor ();
 
-			StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt", dstDir);
+			StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt", dstDir);
 			if (!CreateDirectoryW (dstPath, NULL))
 			{
 				handleWin32Error (hwndDlg, SRC_POS);
@@ -5449,7 +5449,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 			{
 				// Main app 32-bit
 				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\PaladinCrypt.exe", appDir);
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt.exe", dstDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt.exe", dstDir);
 				if (!VerifyModuleSignature (srcPath))
 				{
 					Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5463,7 +5463,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 				// Main app 64-bit
 				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\PaladinCrypt-x64.exe", appDir);
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt-x64.exe", dstDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt-x64.exe", dstDir);
 				if (!VerifyModuleSignature (srcPath))
 				{
 					Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5477,7 +5477,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 				// Main app ARM 64-bit
 				StringCbPrintfW(srcPath, sizeof(srcPath), L"%s\\PaladinCrypt-arm64.exe", appDir);
-				StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt-arm64.exe", dstDir);
+				StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt-arm64.exe", dstDir);
 				if (!VerifyModuleSignature(srcPath))
 				{
 					Error("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5494,7 +5494,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 				{
 					// Wizard 32-bit
 					StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\PaladinCrypt Format.exe", appDir);
-					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt Format.exe", dstDir);
+					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt Format.exe", dstDir);
 					if (!VerifyModuleSignature (srcPath))
 					{
 						Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5508,7 +5508,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 					// Wizard 64-bit
 					StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\PaladinCrypt Format-x64.exe", appDir);
-					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt Format-x64.exe", dstDir);
+					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt Format-x64.exe", dstDir);
 					if (!VerifyModuleSignature (srcPath))
 					{
 						Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5522,7 +5522,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 					// Wizard ARM 64-bit
 					StringCbPrintfW(srcPath, sizeof(srcPath), L"%s\\PaladinCrypt Format-arm64.exe", appDir);
-					StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt Format-arm64.exe", dstDir);
+					StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt Format-arm64.exe", dstDir);
 					if (!VerifyModuleSignature(srcPath))
 					{
 						Error("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5540,7 +5540,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 				{
 					// Expander 32-bit
 					StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\PaladinCryptExpander.exe", appDir);
-					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCryptExpander.exe", dstDir);
+					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCryptExpander.exe", dstDir);
 					if (!VerifyModuleSignature (srcPath))
 					{
 						Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5554,7 +5554,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 					// Expander 64-bit
 					StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\PaladinCryptExpander-x64.exe", appDir);
-					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCryptExpander-x64.exe", dstDir);
+					StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCryptExpander-x64.exe", dstDir);
 					if (!VerifyModuleSignature (srcPath))
 					{
 						Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5568,7 +5568,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 					// Expander ARM 64-bit
 					StringCbPrintfW(srcPath, sizeof(srcPath), L"%s\\PaladinCryptExpander-arm64.exe", appDir);
-					StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCryptExpander-arm64.exe", dstDir);
+					StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCryptExpander-arm64.exe", dstDir);
 					if (!VerifyModuleSignature(srcPath))
 					{
 						Error("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5583,7 +5583,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 				// Driver
 				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\paladincrypt.sys", appDir);
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt.sys", dstDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\paladincrypt.sys", dstDir);
 				if (!VerifyModuleSignatureAllowingMicrosoftWHQL (srcPath))
 				{
 					Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5597,7 +5597,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 				// Driver x64
 				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\paladincrypt-x64.sys", appDir);
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-x64.sys", dstDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\paladincrypt-x64.sys", dstDir);
 				if (!VerifyModuleSignatureAllowingMicrosoftWHQL (srcPath))
 				{
 					Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5611,7 +5611,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 				// Driver ARM64
 				StringCbPrintfW(srcPath, sizeof(srcPath), L"%s\\paladincrypt-arm64.sys", appDir);
-				StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-arm64.sys", dstDir);
+				StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\paladincrypt-arm64.sys", dstDir);
 				if (!VerifyModuleSignatureAllowingMicrosoftWHQL(srcPath))
 				{
 					Error("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5657,51 +5657,51 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 					if (wcscmp (fileName, L"PaladinCrypt.exe") == 0)
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt.exe", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt.exe", dstDir);
 					}
 					else if (wcscmp (fileName, L"PaladinCrypt-x64.exe") == 0)
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt-x64.exe", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt-x64.exe", dstDir);
 					}
 					else if (wcscmp(fileName, L"PaladinCrypt-arm64.exe") == 0)
 					{
-						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt-arm64.exe", dstDir);
+						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt-arm64.exe", dstDir);
 					}
 					else if (wcscmp (fileName, L"paladincrypt.sys") == 0)
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt.sys", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\paladincrypt.sys", dstDir);
 					}
 					else if (wcscmp (fileName, L"paladincrypt-x64.sys") == 0)
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-x64.sys", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\paladincrypt-x64.sys", dstDir);
 					}
 					else if (wcscmp(fileName, L"paladincrypt-arm64.sys") == 0)
 					{
-						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-arm64.sys", dstDir);
+						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\paladincrypt-arm64.sys", dstDir);
 					}
 					else if (copyWizard && (wcscmp (fileName, L"PaladinCrypt Format.exe") == 0))
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt Format.exe", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt Format.exe", dstDir);
 					}
 					else if (copyWizard && (wcscmp (fileName, L"PaladinCrypt Format-x64.exe") == 0))
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt Format-x64.exe", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt Format-x64.exe", dstDir);
 					}
 					else if (copyWizard && (wcscmp(fileName, L"PaladinCrypt Format-arm64.exe") == 0))
 					{
-						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCrypt Format-arm64.exe", dstDir);
+						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCrypt Format-arm64.exe", dstDir);
 					}
 					else if (copyExpander && (wcscmp (fileName, L"PaladinCryptExpander.exe") == 0))
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCryptExpander.exe", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCryptExpander.exe", dstDir);
 					}
 					else if (copyExpander && (wcscmp (fileName, L"PaladinCryptExpander-x64.exe") == 0))
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCryptExpander-x64.exe", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCryptExpander-x64.exe", dstDir);
 					}
 					else if (copyExpander && (wcscmp(fileName, L"PaladinCryptExpander-arm64.exe") == 0))
 					{
-						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\PaladinCryptExpander-arm64.exe", dstDir);
+						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\PaladinCryptExpander-arm64.exe", dstDir);
 					}
 					else
 						continue;
@@ -5739,14 +5739,14 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 			if (strcmp (GetPreferredLangId (), "en") != 0)
 			{
 				// Language pack
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\Languages", dstDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\Languages", dstDir);
 				if (!CreateDirectoryW (dstPath, NULL))
 				{
 					handleWin32Error (hwndDlg, SRC_POS);
 					goto stop;
 				}
 				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\Languages\\Language.%hs.xml", appDir, GetPreferredLangId ());
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\Languages\\Language.%hs.xml", dstDir, GetPreferredLangId ());
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\PaladinCrypt\\Languages\\Language.%hs.xml", dstDir, GetPreferredLangId ());
 				if (!TCCopyFile (srcPath, dstPath))
 				{
 					handleWin32Error (hwndDlg, SRC_POS);
@@ -5771,7 +5771,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 					goto stop;
 				}
 
-				StringCbPrintfW (autoMount, sizeof(autoMount), L"VeraCrypt\\PaladinCrypt.exe /q background%s%s%s%s /m rm /v %s",
+				StringCbPrintfW (autoMount, sizeof(autoMount), L"PaladinCrypt\\PaladinCrypt.exe /q background%s%s%s%s /m rm /v %s",
 					drive > 0 ? driveLetter : L"",
 					openExplorer ? L" /e" : L"",
 					cacheInDriver ? (includePimInCache? L" /c p" : L" /c y") : L"",
@@ -5780,7 +5780,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 				fwprintf (af, L"[autorun]\nlabel=%s\nicon=VeraCrypt\\PaladinCrypt.exe\n", GetString ("TC_TRAVELER_DISK"));
 				fwprintf (af, L"action=%s\n", bAutoMount ? GetString ("MOUNT_TC_VOLUME") : GetString ("IDC_PREF_LOGON_START"));
-				fwprintf (af, L"open=%s\n", bAutoMount ? autoMount : L"VeraCrypt\\PaladinCrypt.exe");
+				fwprintf (af, L"open=%s\n", bAutoMount ? autoMount : L"PaladinCrypt\\PaladinCrypt.exe");
 				fwprintf (af, L"shell\\start=%s\nshell\\start\\command=VeraCrypt\\PaladinCrypt.exe\n", GetString ("IDC_PREF_LOGON_START"));
 				fwprintf (af, L"shell\\unmount=%s\nshell\\unmount\\command=VeraCrypt\\PaladinCrypt.exe /q /u\n", GetString ("UNMOUNT_ALL_TC_VOLUMES"));
 

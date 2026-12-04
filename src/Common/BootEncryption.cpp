@@ -4934,7 +4934,7 @@ namespace VeraCrypt
 			if (error != ERROR_SUCCESS) { SetLastError (error); throw SystemException (SRC_POS); }
 		}
 		// Never change the owner of a legacy backup to make its old bytes trusted.
-		return wstring (path) + (legacy ? L"\\VeraCrypt" : L"\\VeraCryptSystem");
+		return wstring (path) + (legacy ? L"\\PaladinCrypt" : L"\\PaladinCryptSystem");
 	}
 
 	static void CheckSystemEncryptionFileResult (DWORD error)
@@ -5038,13 +5038,13 @@ namespace VeraCrypt
 		catch (SystemException &e)
 		{
 			if (failedPath)
-				*failedPath = L"%ProgramData%\\VeraCrypt";
+				*failedPath = L"%ProgramData%\\PaladinCrypt";
 			return e.ErrorCode != ERROR_SUCCESS ? e.ErrorCode : ERROR_PATH_NOT_FOUND;
 		}
 		catch (...)
 		{
 			if (failedPath)
-				*failedPath = L"%ProgramData%\\VeraCrypt";
+				*failedPath = L"%ProgramData%\\PaladinCrypt";
 			return ERROR_GEN_FAILURE;
 		}
 	}
@@ -6854,8 +6854,8 @@ namespace VeraCrypt
 		throw_sys_if (!scm);
 		finally_do_arg (SC_HANDLE, scm, { CloseServiceHandle (finally_arg); });
 
-		wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
-		wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", true);
+		wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
+		wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", true);
 
 		if (registerService)
 		{
@@ -6886,7 +6886,7 @@ namespace VeraCrypt
 				wchar_t* ptr = wcsrchr (appPath, L'\\');
 				if (ptr)
 					ptr[1] = 0;
-				StringCchCatW (appPath, ARRAYSIZE (appPath), _T(TC_APP_NAME) L".exe");
+				StringCchCatW (appPath, ARRAYSIZE (appPath), _T(TC_EXE_BASENAME) L".exe");
 		
 				throw_sys_if (!CopyFile (appPath, servicePath.c_str(), FALSE));
 			}
@@ -7002,7 +7002,7 @@ namespace VeraCrypt
 
 		finally_do_arg (SC_HANDLE, scm, { CloseServiceHandle (finally_arg); });
 
-		wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
+		wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
 
 		// check if service exists
 		SC_HANDLE service = OpenService (scm, TC_SYSTEM_FAVORITES_SERVICE_NAME, SERVICE_ALL_ACCESS);

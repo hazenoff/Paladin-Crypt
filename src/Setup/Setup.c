@@ -486,7 +486,7 @@ HRESULT CreateLink (wchar_t *lpszPathObj, wchar_t *lpszArguments,
 		}
 
 		// Application ID
-		if (_tcsstr (lpszPathObj, _T(TC_APP_NAME) _T(".exe")))
+		if (_tcsstr (lpszPathObj, _T(TC_EXE_BASENAME) _T(".exe")))
 		{
 			IPropertyStore *propStore;
 
@@ -777,7 +777,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 		BOOL bResult, zipFile = FALSE, bFileWritten = FALSE;
 		wchar_t szDir[TC_MAX_PATH];
 
-		if (wcsstr (szFiles[i], L"VeraCrypt Setup") != 0)
+		if (wcsstr (szFiles[i], L"PaladinCrypt Setup") != 0)
 		{
 			if (bUninstall)
 				continue;	// Prevent 'access denied' error
@@ -829,7 +829,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 		{
 			SetCurrentDirectory (SetupFilesDir);
 
-			if (wcsstr (szFiles[i], L"VeraCrypt Setup") != 0)
+			if (wcsstr (szFiles[i], L"PaladinCrypt Setup") != 0)
 			{
 				// Copy ourselves (the distribution package) to the destination location as 'PaladinCrypt Setup.exe'
 
@@ -953,8 +953,8 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 				{
 					EnableWow64FsRedirection (FALSE);
 
-					wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
-					wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", true);
+					wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
+					wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", true);
 					wstring favoritesFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, false);
 					wstring favoritesLegacyFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, true);
 
@@ -1068,8 +1068,8 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 			{
 				EnableWow64FsRedirection (FALSE);
 
-				wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
-				wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", true);
+				wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
+				wstring serviceLegacyPath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", true);
 				wstring favoritesFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, false);
 				wstring favoritesLegacyFile = GetServiceConfigPath (TC_APPD_FILENAME_SYSTEM_FAVORITE_VOLUMES, true);
 
@@ -1107,7 +1107,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 				// staged by an upgrade must not be restored when Windows restarts.
 				DWORD dwLastError = GetLastError ();
 				EnableWow64FsRedirection (FALSE);
-				wstring servicePath = GetServiceConfigPath (_T(TC_APP_NAME) L".exe", false);
+				wstring servicePath = GetServiceConfigPath (_T(TC_EXE_BASENAME) L".exe", false);
 				if (!SetupService::DeletePendingReplacements (servicePath))
 					MoveFileExW (servicePath.c_str (), NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
 				EnableWow64FsRedirection (TRUE);
@@ -1403,7 +1403,7 @@ BOOL DoApplicationDataUninstall (HWND hwndDlg)
 	StatusMessage (hwndDlg, "REMOVING_APPDATA");
 
 	SHGetFolderPath (NULL, CSIDL_APPDATA, NULL, 0, path);
-	StringCbCatW (path, sizeof(path), L"\\VeraCrypt\\");
+	StringCbCatW (path, sizeof(path), L"\\Paladin Crypt\\");
 
 	// Delete favorite volumes file
 	StringCbPrintfW (path2, sizeof(path2), L"%s%s", path, TC_APPD_FILENAME_FAVORITE_VOLUMES);
@@ -1431,7 +1431,7 @@ BOOL DoApplicationDataUninstall (HWND hwndDlg)
 	StatDeleteFile (path2, FALSE);
 
 	SHGetFolderPath (NULL, CSIDL_APPDATA, NULL, 0, path);
-	StringCbCatW (path, sizeof(path), L"\\VeraCrypt");
+	StringCbCatW (path, sizeof(path), L"\\Paladin Crypt");
 	RemoveMessage (hwndDlg, path);
 	if (!StatRemoveDirectory (path))
 	{
@@ -1480,7 +1480,7 @@ BOOL DoRegUninstall (HWND hwndDlg, BOOL bRemoveDeprecated)
 	{
 		HKEY hKey;
 		GetStartupRegKeyName (regk, sizeof(regk));
-		DeleteRegistryValue (regk, L"VeraCrypt");
+		DeleteRegistryValue (regk, L"Paladin Crypt");
 
 		DeleteRegistryKey (HKEY_LOCAL_MACHINE, L"Software\\Classes\\.hc");
 
@@ -1488,12 +1488,12 @@ BOOL DoRegUninstall (HWND hwndDlg, BOOL bRemoveDeprecated)
 		SetPrivilege (SE_TAKE_OWNERSHIP_NAME, TRUE);
 
 		// clean MuiCache list from VeraCrypt entries
-		SearchAndDeleteRegistrySubString (HKEY_CLASSES_ROOT, L"Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache", L"VeraCrypt", FALSE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_CLASSES_ROOT, L"Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache", L"PaladinCrypt", FALSE, NULL);
 
 		// clean other VeraCrypt entries from all users
 		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.hc", NULL, TRUE, NULL);
-		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Persisted", L"VeraCrypt", TRUE, NULL);
-		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartPage\\NewShortcuts", L"VeraCrypt", TRUE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Persisted", L"PaladinCrypt", TRUE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartPage\\NewShortcuts", L"PaladinCrypt", TRUE, NULL);
 
 		if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"SYSTEM", 0, KEY_ALL_ACCESS | WRITE_DAC | WRITE_OWNER, &hKey) == ERROR_SUCCESS)
 		{
@@ -1975,7 +1975,7 @@ BOOL DoShortcutsUninstall (HWND hwndDlg, wchar_t *szDestDir)
 	if (bSlash == FALSE)
 		StringCbCatW (szLinkDir, sizeof(szLinkDir), L"\\");
 
-	StringCbCatW (szLinkDir, sizeof(szLinkDir), L"VeraCrypt");
+	StringCbCatW (szLinkDir, sizeof(szLinkDir), L"Paladin Crypt");
 
 	// Global start menu
 	{
@@ -1983,7 +1983,7 @@ BOOL DoShortcutsUninstall (HWND hwndDlg, wchar_t *szDestDir)
 		wchar_t path[TC_MAX_PATH];
 
 		SHGetSpecialFolderPath (hwndDlg, path, CSIDL_COMMON_PROGRAMS, 0);
-		StringCbCatW (path, sizeof(path), L"\\VeraCrypt");
+		StringCbCatW (path, sizeof(path), L"\\Paladin Crypt");
 
 		if (_wstat (path, &st) == 0)
 		{
@@ -2061,7 +2061,7 @@ BOOL DoShortcutsInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bProgGroup, BOOL
 	if (bSlash == FALSE)
 		StringCbCatW (szLinkDir, sizeof(szLinkDir), L"\\");
 
-	StringCbCatW (szLinkDir, sizeof(szLinkDir), L"VeraCrypt");
+	StringCbCatW (szLinkDir, sizeof(szLinkDir), L"Paladin Crypt");
 
 	StringCbCopyW (szDir, sizeof(szDir), szDestDir);
 	x = wcslen (szDestDir);
@@ -2425,19 +2425,19 @@ void DoInstall (void *arg)
 	}
 
 	if (bUpgrade
-		&& (IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L".exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"-x86.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"-x64.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"-arm64.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L" Format.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L" Format-x86.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L" Format-x64.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L" Format-arm64.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"Expander.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"Expander-x86.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"Expander-x64.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L"Expander-arm64.exe")
-			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_APP_NAME) L" Setup.exe")
+		&& (IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L".exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"-x86.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"-x64.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"-arm64.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L" Format.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L" Format-x86.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L" Format-x64.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L" Format-arm64.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"Expander.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"Expander-x86.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"Expander-x64.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L"Expander-arm64.exe")
+			|| IsFileInUse (wstring (InstallationPath) + L'\\' + _T(TC_EXE_BASENAME) L" Setup.exe")
 			)
 		)
 	{

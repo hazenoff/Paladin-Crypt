@@ -57,6 +57,7 @@ extern unsigned short _rotl16(unsigned short value, unsigned char shift);
 #endif
 
 #define TC_APP_NAME						"VeraCrypt"
+#define TC_EXE_BASENAME					"PaladinCrypt"	/* main binary base name (PaladinCrypt.exe); TC_APP_NAME stays the display name */
 
 // Version displayed to user 
 #define VERSION_STRING					"1.27.0"
