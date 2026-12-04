@@ -22,7 +22,7 @@ if(MSVC)
   # cpu.c probes RDRAND/RDSEED through VeraCrypt's MASM helpers (as in Crypto.vcxproj)
   enable_language(ASM_MASM)
   list(APPEND VC_SRC ${VC}/Crypto/rdrand.c)
-  set(VC_ASM ${VC}/Crypto/rdrand_ml.asm)
+  set(VC_ASM ${VC}/Crypto/rdrand_ml.asm ${VC}/Crypto/rdseed_ml.asm)
   # same flags as Crypto.vcxproj: ml64 /D_M_X64 /W3 /Cx
   set_source_files_properties(${VC_ASM} PROPERTIES COMPILE_OPTIONS "/D_M_X64;/W3;/Cx")
 endif()
