@@ -11,12 +11,12 @@ Class       = "Encryption"                              ;This is determined by t
 ClassGuid   = {a0a701c0-a511-42ff-aa6c-06dc0395576f}    ;This value is determined by the Class
 Provider    = %ProviderString%
 DriverVer = 11/18/2026,1.27.0.0
-CatalogFile = veracrypt.cat
+CatalogFile = paladincrypt.cat
 PnpLockdown = 1
 
 [DestinationDirs]
 DefaultDestDir          = 12
-veracrypt.DriverFiles  = 12            ;%windir%\system32\drivers
+paladincrypt.DriverFiles  = 12            ;%windir%\system32\drivers
 
 ;;
 ;; Default install sections
@@ -24,36 +24,36 @@ veracrypt.DriverFiles  = 12            ;%windir%\system32\drivers
 
 [DefaultInstall.NTx86]
 OptionDesc          = %ServiceDescription%
-CopyFiles           = veracrypt.DriverFiles
-AddReg              = veracrypt.AddReg
+CopyFiles           = paladincrypt.DriverFiles
+AddReg              = paladincrypt.AddReg
 
 [DefaultInstall.NTamd64]
 OptionDesc          = %ServiceDescription%
-CopyFiles           = veracrypt.DriverFiles
-AddReg              = veracrypt.AddReg
+CopyFiles           = paladincrypt.DriverFiles
+AddReg              = paladincrypt.AddReg
 
 [DefaultInstall.NTarm64]
 OptionDesc          = %ServiceDescription%
-CopyFiles           = veracrypt.DriverFiles
-AddReg              = veracrypt.AddReg
+CopyFiles           = paladincrypt.DriverFiles
+AddReg              = paladincrypt.AddReg
 
 [DefaultInstall.NTx86.Services]
-AddService          = veracrypt,,veracrypt.Service
+AddService          = paladincrypt,,paladincrypt.Service
 
 [DefaultInstall.NTamd64.Services]
-AddService          = veracrypt,,veracrypt.Service
+AddService          = paladincrypt,,paladincrypt.Service
 
 [DefaultInstall.NTarm64.Services]
-AddService          = veracrypt,,veracrypt.Service
+AddService          = paladincrypt,,paladincrypt.Service
 
 ;
 ; Services Section
 ;
 
-[veracrypt.Service]
+[paladincrypt.Service]
 DisplayName      = %ServiceDescription%
 Description      = %ServiceDescription%
-ServiceBinary    = %12%\veracrypt.sys        ;%windir%\system32\drivers\
+ServiceBinary    = %12%\paladincrypt.sys        ;%windir%\system32\drivers\
 ServiceType      = 2                            ;SERVICE_FILE_SYSTEM_DRIVER
 StartType        = 0                           ;SERVICE_BOOT_START
 ErrorControl     = 1                            ;SERVICE_ERROR_NORMAL
@@ -63,11 +63,11 @@ LoadOrderGroup   = "Filter"
 ; Copy Files
 ;
 
-[veracrypt.DriverFiles]
-veracrypt.sys
+[paladincrypt.DriverFiles]
+paladincrypt.sys
 
 [SourceDisksFiles]
-veracrypt.sys = 1,,
+paladincrypt.sys = 1,,
 
 [SourceDisksNames]
 1 = %DiskId1%,,,
@@ -76,8 +76,8 @@ veracrypt.sys = 1,,
 ; Registry Entries
 ;
 
-[veracrypt.AddReg]
-HKLM, System\CurrentControlSet\Control\Class\{4d36e967-e325-11ce-bfc1-08002be10318}, UpperFilters, 0x00010008, veracrypt
+[paladincrypt.AddReg]
+HKLM, System\CurrentControlSet\Control\Class\{4d36e967-e325-11ce-bfc1-08002be10318}, UpperFilters, 0x00010008, paladincrypt
 HKLM, System\CurrentControlSet\Control\Class\{4d36e967-e325-11ce-bfc1-08002be10318}, UpperFilters, 0x00010008, PartMgr
 
 ;;
@@ -85,7 +85,7 @@ HKLM, System\CurrentControlSet\Control\Class\{4d36e967-e325-11ce-bfc1-08002be103
 ;;
 
 [Strings]
-ProviderString          = "IDRIX"
-ServiceDescription      = "veracrypt"
-DiskId1                 = "VeraCrypt Device Installation Disk"
+ProviderString          = "Paladin Business Consulting"
+ServiceDescription      = "paladincrypt"
+DiskId1                 = "Paladin Crypt Device Installation Disk"
 

@@ -1353,7 +1353,7 @@ namespace VeraCrypt
 	DWORD BootEncryption::GetDriverServiceStartType ()
 	{
 		DWORD startType;
-		throw_sys_if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", L"Start", &startType));
+		throw_sys_if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", L"Start", &startType));
 		return startType;
 	}
 
@@ -1382,7 +1382,7 @@ namespace VeraCrypt
 
 		finally_do_arg (SC_HANDLE, serviceManager, { CloseServiceHandle (finally_arg); });
 
-		SC_HANDLE service = OpenService (serviceManager, L"veracrypt", SERVICE_CHANGE_CONFIG);
+		SC_HANDLE service = OpenService (serviceManager, L"paladincrypt", SERVICE_CHANGE_CONFIG);
 		throw_sys_if (!service);
 
 		finally_do_arg (SC_HANDLE, service, { CloseServiceHandle (finally_arg); });
@@ -1394,7 +1394,7 @@ namespace VeraCrypt
 			NULL, NULL, NULL, NULL, NULL));
 
 		// ChangeServiceConfig() rejects SERVICE_BOOT_START with ERROR_INVALID_PARAMETER
-		throw_sys_if (!WriteLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", L"Start", startType));
+		throw_sys_if (!WriteLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", L"Start", startType));
 	}
 
 
@@ -5057,10 +5057,10 @@ namespace VeraCrypt
 	{
 		if (!determined)
 		{
-			failedPath = L"HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\veracrypt\\InstallationPath";
+			failedPath = L"HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\paladincrypt\\InstallationPath";
 			return ERROR_FILE_NOT_FOUND;
 		}
-		const wchar_t *files[] = { L"VeraCrypt.exe", L"veracrypt.inf", L"veracrypt.sys", L"veracrypt.cat" };
+		const wchar_t *files[] = { L"VeraCrypt.exe", L"paladincrypt.inf", L"paladincrypt.sys", L"paladincrypt.cat" };
 		const wchar_t *separator = !installation.empty () && installation[installation.size () - 1] == L'\\' ? L"" : L"\\";
 		for (size_t i = 0; i < ARRAYSIZE (files); ++i)
 		{
@@ -5163,7 +5163,7 @@ namespace VeraCrypt
 			&& record (SystemEncryptionSetup::GetValue (config, L"ReflectDrivers", reflectedDrivers), config) == ERROR_SUCCESS
 			&& !SystemEncryptionSetup::PathMatches (reflectedDrivers, oldDrivers))
 		{
-			const wchar_t *oldDriverFiles[] = { L"veracrypt.inf", L"veracrypt.sys", L"veracrypt.cat" };
+			const wchar_t *oldDriverFiles[] = { L"paladincrypt.inf", L"paladincrypt.sys", L"paladincrypt.cat" };
 			for (size_t i = 0; i < ARRAYSIZE (oldDriverFiles); ++i)
 				DeleteFileW ((oldDrivers + L"\\" + oldDriverFiles[i]).c_str ());
 			RemoveDirectoryW (oldDrivers.c_str ());
@@ -6690,7 +6690,7 @@ namespace VeraCrypt
 		{
 		case DriveFilter:
 		case VolumeFilter:
-			filter = "veracrypt";
+			filter = "paladincrypt";
 			filterReg = "UpperFilters";
 			regKey = OpenDeviceClassRegKey (deviceClassGuid);
 			throw_sys_if (regKey == INVALID_HANDLE_VALUE);
@@ -6698,7 +6698,7 @@ namespace VeraCrypt
 			break;
 
 		case DumpFilter:
-			filter = "veracrypt.sys";
+			filter = "paladincrypt.sys";
 			filterReg = "DumpFilters";
 			SetLastError (RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\CrashControl", 0, KEY_READ | KEY_WRITE, &regKey));
 			throw_sys_if (GetLastError() != ERROR_SUCCESS);
@@ -7038,9 +7038,9 @@ namespace VeraCrypt
 		else
 			configMap &= ~flag;
 #ifdef SETUP
-		throw_sys_if (!WriteLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, configMap));
+		throw_sys_if (!WriteLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, configMap));
 #else
-		WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, configMap);
+		WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, configMap);
 #endif
 	}
 
@@ -8128,7 +8128,7 @@ namespace VeraCrypt
 	{
 		DWORD configMap;
 
-		if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, &configMap))
+		if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, &configMap))
 			configMap = 0;
 
 		return configMap;

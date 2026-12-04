@@ -1313,9 +1313,9 @@ BOOL DoDriverInstall_Dll (MSIHANDLE hInstaller)
 	MSILog (hInstaller, MSI_INFO_LEVEL, GetString("INSTALLING_DRIVER"));
 #endif
 
-	hService = CreateService (hManager, L"veracrypt", L"veracrypt",
+	hService = CreateService (hManager, L"paladincrypt", L"paladincrypt",
 		SERVICE_ALL_ACCESS, SERVICE_KERNEL_DRIVER, SERVICE_SYSTEM_START, SERVICE_ERROR_NORMAL,
-		L"System32\\drivers\\veracrypt.sys",
+		L"System32\\drivers\\paladincrypt.sys",
 		NULL, NULL, NULL, NULL, NULL);
 
 	if (hService == NULL)
@@ -1323,7 +1323,7 @@ BOOL DoDriverInstall_Dll (MSIHANDLE hInstaller)
 	else
 		CloseServiceHandle (hService);
 
-	hService = OpenService (hManager, L"veracrypt", SERVICE_ALL_ACCESS);
+	hService = OpenService (hManager, L"paladincrypt", SERVICE_ALL_ACCESS);
 	if (hService == NULL)
 		goto error;
 
@@ -1681,7 +1681,7 @@ retry:
 	if (hService == NULL)
 		goto error;
 
-	if (wcscmp (L"veracrypt", lpszService) == 0)
+	if (wcscmp (L"paladincrypt", lpszService) == 0)
 	{
 		try
 		{
@@ -1740,7 +1740,7 @@ retry:
 
 try_delete:
 
-	if (wcscmp (L"veracrypt", lpszService) == 0)
+	if (wcscmp (L"paladincrypt", lpszService) == 0)
 		MSILog (hInstaller, MSI_INFO_LEVEL, GetString("REMOVING_DRIVER"));
 	else
 		MSILog (hInstaller, MSI_INFO_LEVEL, L"REMOVING %s", lpszService);
@@ -1883,7 +1883,7 @@ BOOL DoRegUninstall_Dll (MSIHANDLE hInstaller, BOOL bRemoveDeprecated)
 		if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"SYSTEM", 0, KEY_ALL_ACCESS | WRITE_DAC | WRITE_OWNER, &hKey) == ERROR_SUCCESS)
 		{
 			SearchAndDeleteRegistrySubString (hKey, L"Enum\\Root\\LEGACY_VERACRYPT", NULL, TRUE, L"ControlSet");
-			SearchAndDeleteRegistrySubString (hKey, L"services\\veracrypt", NULL, TRUE, L"ControlSet");
+			SearchAndDeleteRegistrySubString (hKey, L"services\\paladincrypt", NULL, TRUE, L"ControlSet");
 			RegCloseKey(hKey);
 		}
 
@@ -2025,7 +2025,7 @@ BOOL DoUninstall_Dll (MSIHANDLE hInstaller, HWND hwndDlg)
 		if (!Rollback && bSystemRestore && !bTempSkipSysRestore)
 			SetSystemRestorePoint_Dll (hInstaller, FALSE);
 
-		if (DoServiceUninstall_Dll (hInstaller, hwndDlg, L"veracrypt") == FALSE)
+		if (DoServiceUninstall_Dll (hInstaller, hwndDlg, L"paladincrypt") == FALSE)
 		{
 			bOK = FALSE;
 		}
@@ -2570,7 +2570,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PreInstall(MSIHANDLE hInstaller)
 	if (!SystemEncryptionUpdate)
 		DoRegUninstall_Dll (hInstaller, TRUE);
 
-	if (UnloadDriver && DoServiceUninstall_Dll(hInstaller, hwndDlg, L"veracrypt") == FALSE)
+	if (UnloadDriver && DoServiceUninstall_Dll(hInstaller, hwndDlg, L"paladincrypt") == FALSE)
 	{
 		MSILog(hInstaller, MSI_ERROR_LEVEL, L"VC_CustomAction_PreInstall: DoServiceUninstall_Dll(veracrypt) failed");
 		bOK = FALSE;
@@ -2632,7 +2632,7 @@ end:
  */
 static BOOL RecordInstallationPath (const wchar_t *path, BOOL bOnlyIfServiceExists)
 {
-	const wchar_t *key = L"SYSTEM\\CurrentControlSet\\Services\\veracrypt";
+	const wchar_t *key = L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt";
 	// Never replace a recorded path with an invalid one.
 	if (!path || wcslen (path) < 3 || path[1] != L':' || path[2] != L'\\')
 	{
@@ -3478,7 +3478,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PreUninstall(MSIHANDLE hInstaller)
 		if (!Rollback && bSystemRestore && !bTempSkipSysRestore)
 			SetSystemRestorePoint_Dll (hInstaller, FALSE);
 
-		if (DoServiceUninstall_Dll (hInstaller, hwndDlg, L"veracrypt") == FALSE)
+		if (DoServiceUninstall_Dll (hInstaller, hwndDlg, L"paladincrypt") == FALSE)
 		{
 			MSILog(hInstaller, MSI_ERROR_LEVEL, L"VC_CustomAction_PreUninstall: DoServiceUninstall_Dll(veracrypt) failed");
 			bOK = FALSE;

@@ -721,7 +721,7 @@ static BOOL IsFileInUse (const wstring &filePath)
 // it is not recorded before the driver service is installed.
 static BOOL RecordInstallationPath (const wchar_t *path, BOOL bOnlyIfServiceExists)
 {
-	const wchar_t *key = L"SYSTEM\\CurrentControlSet\\Services\\veracrypt";
+	const wchar_t *key = L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt";
 	// Never replace a recorded path with an invalid one.
 	if (!path || wcslen (path) < 3 || path[1] != L':' || path[2] != L'\\')
 	{
@@ -843,20 +843,20 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 				StringCchCopyNW (curFileName, ARRAYSIZE(curFileName), szFiles[i] + 1, wcslen (szFiles[i]) - 1);
 				curFileName [wcslen (szFiles[i]) - 1] = 0;
 
-				if ((wcscmp (szFiles[i], L"Dveracrypt.sys") == 0) || (wcscmp (szFiles[i], L"Averacrypt.sys") == 0))
+				if ((wcscmp (szFiles[i], L"Dpaladincrypt.sys") == 0) || (wcscmp (szFiles[i], L"Apaladincrypt.sys") == 0))
 				{
 					if (IsARM())
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"veracrypt-arm64.sys", sizeof(L"veracrypt-arm64.sys"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"paladincrypt-arm64.sys", sizeof(L"paladincrypt-arm64.sys"));
 					else
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"veracrypt-x64.sys", sizeof(L"veracrypt-x64.sys"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"paladincrypt-x64.sys", sizeof(L"paladincrypt-x64.sys"));
 				}
 
-				if (wcscmp (szFiles[i], L"Averacrypt.cat") == 0)
+				if (wcscmp (szFiles[i], L"Apaladincrypt.cat") == 0)
 				{
 					if (IsARM())
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"veracrypt-arm64.cat", sizeof(L"veracrypt-arm64.cat"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"paladincrypt-arm64.cat", sizeof(L"paladincrypt-arm64.cat"));
 					else
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"veracrypt-x64.cat", sizeof (L"veracrypt-x64.cat"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"paladincrypt-x64.cat", sizeof (L"paladincrypt-x64.cat"));
 				}
 
 				if (wcscmp (szFiles[i], L"AVeraCrypt.exe") == 0)
@@ -1498,7 +1498,7 @@ BOOL DoRegUninstall (HWND hwndDlg, BOOL bRemoveDeprecated)
 		if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"SYSTEM", 0, KEY_ALL_ACCESS | WRITE_DAC | WRITE_OWNER, &hKey) == ERROR_SUCCESS)
 		{
 			SearchAndDeleteRegistrySubString (hKey, L"Enum\\Root\\LEGACY_VERACRYPT", NULL, TRUE, L"ControlSet");
-			SearchAndDeleteRegistrySubString (hKey, L"services\\veracrypt", NULL, TRUE, L"ControlSet");
+			SearchAndDeleteRegistrySubString (hKey, L"services\\paladincrypt", NULL, TRUE, L"ControlSet");
 			RegCloseKey(hKey);
 		}
 
@@ -1532,7 +1532,7 @@ retry:
 	if (hService == NULL)
 		goto error;
 
-	if (wcscmp (L"veracrypt", lpszService) == 0)
+	if (wcscmp (L"paladincrypt", lpszService) == 0)
 	{
 		try
 		{
@@ -1591,7 +1591,7 @@ retry:
 
 try_delete:
 
-	if (wcscmp (L"veracrypt", lpszService) == 0)
+	if (wcscmp (L"paladincrypt", lpszService) == 0)
 		StatusMessage (hwndDlg, "REMOVING_DRIVER");
 	else
 		StatusMessageParam (hwndDlg, "REMOVING", lpszService);
@@ -2304,7 +2304,7 @@ void DoUninstall (void *arg)
 		if (!Rollback && bSystemRestore && !bTempSkipSysRestore)
 			SetSystemRestorePoint (hwndDlg, FALSE);
 
-		if (DoServiceUninstall (hwndDlg, L"veracrypt") == FALSE)
+		if (DoServiceUninstall (hwndDlg, L"paladincrypt") == FALSE)
 		{
 			bOK = FALSE;
 		}
@@ -2482,7 +2482,7 @@ void DoInstall (void *arg)
 	StringCbCatW (path, sizeof (path), L"\\VeraCrypt Setup.exe");
 	StatDeleteFile (path, FALSE);
 
-	if (UpdateProgressBarProc(63) && UnloadDriver && DoServiceUninstall (hwndDlg, L"veracrypt") == FALSE)
+	if (UpdateProgressBarProc(63) && UnloadDriver && DoServiceUninstall (hwndDlg, L"paladincrypt") == FALSE)
 	{
 		bOK = FALSE;
 	}

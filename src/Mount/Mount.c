@@ -5582,8 +5582,8 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 				}
 
 				// Driver
-				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\veracrypt.sys", appDir);
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\veracrypt.sys", dstDir);
+				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\paladincrypt.sys", appDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt.sys", dstDir);
 				if (!VerifyModuleSignatureAllowingMicrosoftWHQL (srcPath))
 				{
 					Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5596,8 +5596,8 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 				}
 
 				// Driver x64
-				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\veracrypt-x64.sys", appDir);
-				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\veracrypt-x64.sys", dstDir);
+				StringCbPrintfW (srcPath, sizeof(srcPath), L"%s\\paladincrypt-x64.sys", appDir);
+				StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-x64.sys", dstDir);
 				if (!VerifyModuleSignatureAllowingMicrosoftWHQL (srcPath))
 				{
 					Error ("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5610,8 +5610,8 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 				}
 
 				// Driver ARM64
-				StringCbPrintfW(srcPath, sizeof(srcPath), L"%s\\veracrypt-arm64.sys", appDir);
-				StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\veracrypt-arm64.sys", dstDir);
+				StringCbPrintfW(srcPath, sizeof(srcPath), L"%s\\paladincrypt-arm64.sys", appDir);
+				StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-arm64.sys", dstDir);
 				if (!VerifyModuleSignatureAllowingMicrosoftWHQL(srcPath))
 				{
 					Error("DIST_PACKAGE_CORRUPTED", hwndDlg);
@@ -5667,17 +5667,17 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 					{
 						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\VeraCrypt-arm64.exe", dstDir);
 					}
-					else if (wcscmp (fileName, L"veracrypt.sys") == 0)
+					else if (wcscmp (fileName, L"paladincrypt.sys") == 0)
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\veracrypt.sys", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt.sys", dstDir);
 					}
-					else if (wcscmp (fileName, L"veracrypt-x64.sys") == 0)
+					else if (wcscmp (fileName, L"paladincrypt-x64.sys") == 0)
 					{
-						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\veracrypt-x64.sys", dstDir);
+						StringCbPrintfW (dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-x64.sys", dstDir);
 					}
-					else if (wcscmp(fileName, L"veracrypt-arm64.sys") == 0)
+					else if (wcscmp(fileName, L"paladincrypt-arm64.sys") == 0)
 					{
-						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\veracrypt-arm64.sys", dstDir);
+						StringCbPrintfW(dstPath, sizeof(dstPath), L"%s\\VeraCrypt\\paladincrypt-arm64.sys", dstDir);
 					}
 					else if (copyWizard && (wcscmp (fileName, L"VeraCrypt Format.exe") == 0))
 					{
@@ -5721,7 +5721,7 @@ BOOL CALLBACK TravelerDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lPa
 
 					if (wcscmp (fileName, L"VeraCrypt-x64.exe") == 0)
 						bCopiedX64App = TRUE;
-					else if (wcscmp (fileName, L"veracrypt-x64.sys") == 0)
+					else if (wcscmp (fileName, L"paladincrypt-x64.sys") == 0)
 						bCopiedX64Driver = TRUE;
 					else if (wcscmp (fileName, L"VeraCrypt Format-x64.exe") == 0)
 						bCopiedX64Wizard = TRUE;
@@ -13344,14 +13344,14 @@ void SetMemoryProtectionConfig (BOOL bEnable)
 {
 	DWORD config = bEnable? 1: 0;
 	if (BootEncObj)
-		BootEncObj->WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", VC_ENABLE_MEMORY_PROTECTION, config);
+		BootEncObj->WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", VC_ENABLE_MEMORY_PROTECTION, config);
 }
 
 void SetScreenProtectionConfig (BOOL bEnable)
 {
 	DWORD config = bEnable? 1: 0;
 	if (BootEncObj)
-		BootEncObj->WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", VC_ENABLE_SCREEN_PROTECTION, config);
+		BootEncObj->WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", VC_ENABLE_SCREEN_PROTECTION, config);
 }
 
 void NotifyService (DWORD dwNotifyCmd)
@@ -13609,7 +13609,7 @@ static BOOL CALLBACK PerformanceSettingsDlgProc (HWND hwndDlg, UINT msg, WPARAM 
 
 					if (ReadEncryptionThreadPoolFreeCpuCountLimit() != cpuFreeCount)
 					{
-						BootEncObj->WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", TC_ENCRYPTION_FREE_CPU_COUNT_REG_VALUE_NAME, cpuFreeCount);
+						BootEncObj->WriteLocalMachineRegistryDwordValue (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", TC_ENCRYPTION_FREE_CPU_COUNT_REG_VALUE_NAME, cpuFreeCount);
 						rebootRequired = true;
 					}
 

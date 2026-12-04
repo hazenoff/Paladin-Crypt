@@ -12,16 +12,18 @@ fails = []
 
 
 def text(rel):
-    return open(os.path.join(ROOT, rel), "rb").read().decode("utf-8", "surrogateescape")
+    p = os.path.join(ROOT, rel)
+    return open(p, "rb").read().decode("utf-8", "surrogateescape") if os.path.exists(p) else ""
 
 
 def grep_src(rx, exts=(".c", ".cpp", ".h")):
+    exts = tuple(e.lower() for e in exts)
     hits = []
     for dp, _, fns in os.walk(SRC):
-        if os.sep + "Release" + os.sep in dp + os.sep:
+        if (os.sep + "Release" + os.sep in dp + os.sep and "Setup Files" not in dp) or os.sep + "Fuse" in dp:
             continue
         for fn in fns:
-            if fn.endswith(exts):
+            if fn.lower().endswith(exts):
                 p = os.path.join(dp, fn)
                 for i, line in enumerate(open(p, "rb").read().decode("utf-8", "surrogateescape").splitlines(), 1):
                     if rx.search(line):
@@ -52,6 +54,21 @@ m = re.search(r"WCHAR dosname\[(\d+)\], ntname\[(\d+)\]", drv)
 cap = min(int(m.group(1)), int(m.group(2))) if m else 0
 longest = max(len("\\Device\\PaladinCryptVolume") + 1, len("\\DosDevices\\PaladinCrypt"), len("\\Device\\PaladinCrypt"))
 check(m is not None and longest + 1 <= cap, "2.1a names fit Ntdriver.c WCHAR[%d] (longest %d + NUL)" % (cap, longest))
+
+# ---- 2.1b driver-service (service name, driver/INF/catalog file names, filter registration)
+old_svc = re.compile(r'(?i:services)\\\\veracrypt\b|\bL?"veracrypt"|\b[AD]?veracrypt(-x64|-arm64)?\.(sys|inf|cat|pdb)\b|"veracrypt%lu"')
+hits = [h for h in grep_src(old_svc, (".c", ".cpp", ".h", ".rc", ".vcxproj", ".wxs", ".inf", ".bat")) if "Fuse" not in h]
+check(not hits, "2.1b no VeraCrypt service/driver file names (%s)" % (", ".join(hits[:5]) or "none"))
+inf = text("src/Driver/paladincrypt.inf")
+check(re.search(r"AddService\s*=\s*paladincrypt,", inf) is not None and "UpperFilters, 0x00010008, paladincrypt" in inf
+      and "CatalogFile = paladincrypt.cat" in inf and not re.search(r"\bveracrypt\b", inf), "2.1b INF service/filter/catalog = paladincrypt")
+check(not os.path.exists(os.path.join(SRC, "Driver", "veracrypt.Inf")), "2.1b old INF removed")
+vcx = text("src/Driver/Driver.vcxproj")
+check(vcx.count("<TargetName>paladincrypt</TargetName>") == 4 and "veracrypt" not in vcx, "2.1b Driver.vcxproj targets paladincrypt.sys")
+m = re.search(r'memcmp \(data->Data \+ i, L"paladincrypt", (\d+) \* sizeof', drv)
+check(bool(m) and int(m.group(1)) == len("paladincrypt"), "2.1b filter search length == len('paladincrypt')")
+signed = [f for f in os.listdir(os.path.join(SRC, "Release", "Setup Files")) if f.lower().startswith("veracrypt") and f.lower().endswith((".sys", ".cat"))]
+check(not signed, "2.1b no IDRIX-signed VeraCrypt driver binaries in Setup Files (%s)" % (signed or "none"))
 
 print("%s: %d failure(s)" % ("FAILED" if fails else "OK", len(fails)))
 sys.exit(1 if fails else 0)

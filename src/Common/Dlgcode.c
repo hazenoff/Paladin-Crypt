@@ -1601,7 +1601,7 @@ void CreateFullVolumePath (wchar_t *lpszDiskFile, size_t cbDiskFile, const wchar
 int FakeDosNameForDevice (const wchar_t *lpszDiskFile , wchar_t *lpszDosDevice , size_t cbDosDevice, wchar_t *lpszCFDevice , size_t cbCFDevice, BOOL bNameOnly)
 {
 	BOOL bDosLinkCreated = TRUE;
-	StringCbPrintfW (lpszDosDevice, cbDosDevice,L"veracrypt%lu", GetCurrentProcessId ());
+	StringCbPrintfW (lpszDosDevice, cbDosDevice,L"paladincrypt%lu", GetCurrentProcessId ());
 
 	if (bNameOnly == FALSE)
 		bDosLinkCreated = DefineDosDevice (DDD_RAW_TARGET_PATH, lpszDosDevice, lpszDiskFile);
@@ -3492,7 +3492,7 @@ uint32 ReadDriverConfigurationFlags ()
 {
 	DWORD configMap;
 
-	if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, &configMap))
+	if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", TC_DRIVER_CONFIG_REG_VALUE_NAME, &configMap))
 		configMap = 0;
 
 	return configMap;
@@ -3513,7 +3513,7 @@ uint32 ReadEncryptionThreadPoolFreeCpuCountLimit ()
 {
 	DWORD count;
 
-	if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", TC_ENCRYPTION_FREE_CPU_COUNT_REG_VALUE_NAME, &count))
+	if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", TC_ENCRYPTION_FREE_CPU_COUNT_REG_VALUE_NAME, &count))
 		count = 0;
 
 	return count;
@@ -3523,7 +3523,7 @@ BOOL ReadMemoryProtectionConfig ()
 {
 	DWORD config;
 
-	if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", VC_ENABLE_MEMORY_PROTECTION, &config))
+	if (!ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", VC_ENABLE_MEMORY_PROTECTION, &config))
 	{
 		// enabled by default
 		config = 1;
@@ -3535,14 +3535,14 @@ BOOL WriteMemoryProtectionConfig (BOOL bEnable)
 {
 	DWORD config = bEnable? 1: 0;
 
-	return WriteLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", VC_ENABLE_MEMORY_PROTECTION, config);
+	return WriteLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", VC_ENABLE_MEMORY_PROTECTION, config);
 }
 
 BOOL ReadScreenProtectionConfig()
 {
 	DWORD config;
 
-	if (!ReadLocalMachineRegistryDword(L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", VC_ENABLE_SCREEN_PROTECTION, &config))
+	if (!ReadLocalMachineRegistryDword(L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", VC_ENABLE_SCREEN_PROTECTION, &config))
 	{
 		// enabled by default
 		config = 1;
@@ -3554,7 +3554,7 @@ BOOL WriteScreenProtectionConfig(BOOL bEnable)
 {
 	DWORD config = bEnable ? 1 : 0;
 
-	return WriteLocalMachineRegistryDword(L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", VC_ENABLE_SCREEN_PROTECTION, config);
+	return WriteLocalMachineRegistryDword(L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", VC_ENABLE_SCREEN_PROTECTION, config);
 }
 
 BOOL LoadSysEncSettings ()
@@ -5346,9 +5346,9 @@ BOOL DoDriverInstall (HWND hwndDlg)
 	StatusMessage (hwndDlg, "INSTALLING_DRIVER");
 #endif
 
-	hService = CreateService (hManager, L"veracrypt", L"veracrypt",
+	hService = CreateService (hManager, L"paladincrypt", L"paladincrypt",
 		SERVICE_ALL_ACCESS, SERVICE_KERNEL_DRIVER, SERVICE_SYSTEM_START, SERVICE_ERROR_NORMAL,
-		L"System32\\drivers\\veracrypt.sys",
+		L"System32\\drivers\\paladincrypt.sys",
 		NULL, NULL, NULL, NULL, NULL);
 
 	if (hService == NULL)
@@ -5356,7 +5356,7 @@ BOOL DoDriverInstall (HWND hwndDlg)
 	else
 		CloseServiceHandle (hService);
 
-	hService = OpenService (hManager, L"veracrypt", SERVICE_ALL_ACCESS);
+	hService = OpenService (hManager, L"paladincrypt", SERVICE_ALL_ACCESS);
 	if (hService == NULL)
 		goto error;
 
@@ -5400,7 +5400,7 @@ static int DriverLoad ()
 	wchar_t *tmp;
 	DWORD startType;
 
-	if (ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", L"Start", &startType) && startType == SERVICE_BOOT_START)
+	if (ReadLocalMachineRegistryDword (L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", L"Start", &startType) && startType == SERVICE_BOOT_START)
 		return ERR_PARAMETER_INCORRECT;
 
 	GetModuleFileName (NULL, driverPath, ARRAYSIZE (driverPath));
@@ -5413,7 +5413,7 @@ static int DriverLoad ()
 	else
 		*tmp = 0;
 
-	StringCbCatW (driverPath, sizeof(driverPath), IsARM()? L"\\veracrypt-arm64.sys" : L"\\veracrypt-x64.sys");
+	StringCbCatW (driverPath, sizeof(driverPath), IsARM()? L"\\paladincrypt-arm64.sys" : L"\\paladincrypt-x64.sys");
 
 	file = FindFirstFile (driverPath, &find);
 
@@ -5437,7 +5437,7 @@ static int DriverLoad ()
 		return ERR_OS_ERROR;
 	}
 
-	hService = OpenService (hManager, L"veracrypt", SERVICE_ALL_ACCESS);
+	hService = OpenService (hManager, L"paladincrypt", SERVICE_ALL_ACCESS);
 	if (hService != NULL)
 	{
 		// Remove stale service (driver is not loaded but service exists)
@@ -5446,7 +5446,7 @@ static int DriverLoad ()
 		Sleep (500);
 	}
 
-	hService = CreateService (hManager, L"veracrypt", L"veracrypt",
+	hService = CreateService (hManager, L"paladincrypt", L"paladincrypt",
 		SERVICE_ALL_ACCESS, SERVICE_KERNEL_DRIVER, SERVICE_DEMAND_START, SERVICE_ERROR_NORMAL,
 		driverPath, NULL, NULL, NULL, NULL, NULL);
 
@@ -5515,7 +5515,7 @@ BOOL DriverUnload ()
 	if (hManager == NULL)
 		goto error;
 
-	hService = OpenService (hManager, L"veracrypt", SERVICE_ALL_ACCESS);
+	hService = OpenService (hManager, L"paladincrypt", SERVICE_ALL_ACCESS);
 	if (hService == NULL)
 		goto error;
 
@@ -14553,7 +14553,7 @@ void RegisterDriverInf (bool registerFilter, const string& filter, const string&
 	throw_sys_if (hInf == INVALID_HANDLE_VALUE);
 	finally_do_arg (HINF, hInf, { SetupCloseInfFile (finally_arg); });
 
-	throw_sys_if (!SetupInstallFromInfSectionW (ParentWindow, hInf, L"veracrypt", SPINST_REGISTRY, regKey, NULL, 0, NULL, NULL, NULL, NULL));
+	throw_sys_if (!SetupInstallFromInfSectionW (ParentWindow, hInf, L"paladincrypt", SPINST_REGISTRY, regKey, NULL, 0, NULL, NULL, NULL, NULL));
 }
 
 HKEY OpenDeviceClassRegKey (const GUID *deviceClassGuid)
@@ -15228,7 +15228,7 @@ void GetInstallationPath (HWND hwndDlg, wchar_t* szInstallPath, DWORD cchSize, B
 	// Both installers record this in the driver's service key. SYSTEM has a
 	// shared registry view, so the native service and 32-bit COM agree, including
 	// MSI installations whose EXE uninstall entry has been removed.
-	if (RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Services\\veracrypt", 0, KEY_QUERY_VALUE, &hkey) == ERROR_SUCCESS)
+	if (RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Services\\paladincrypt", 0, KEY_QUERY_VALUE, &hkey) == ERROR_SUCCESS)
 	{
 		DWORD size = sizeof (path), type = 0;
 		if (RegQueryValueEx (hkey, L"InstallationPath", NULL, &type, (LPBYTE) path, &size) == ERROR_SUCCESS

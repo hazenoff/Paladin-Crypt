@@ -273,7 +273,7 @@
 			<!-- Generatable guids are supported only for components with a single file as the component's keypath or no files and a registry value as the keypath -->
 			<!-- The KeyPath for a Component is a single resource that the Windows Installer uses to determine if a Component "exists" on a machine -->
 			<Component Id="veracryptDriverSys" Guid="{6A1833A1-8A99-42B0-8ABF-9601EFE54DB8}" >
-				<File Id="veracryptDriver.sys" Name="veracrypt.sys" Source="$(sys.CURRENTDIR)\veracrypt-x64.sys" KeyPath="yes" DiskId="1" />
+				<File Id="veracryptDriver.sys" Name="paladincrypt.sys" Source="$(sys.CURRENTDIR)\paladincrypt-x64.sys" KeyPath="yes" DiskId="1" />
 			</Component>
 			
 		</DirectoryRef>
@@ -294,16 +294,16 @@
 				<File Id="VeraCrypt_Format.exe" Name="VeraCrypt Format.exe" Source="$(sys.CURRENTDIR)\VeraCrypt Format-x64.exe" KeyPath="yes" DiskId="1" />
 			</Component>
 			<Component Id="veracryptCat" Guid="{F1910CF2-3DA7-471D-845E-1A1C20AD3076}">
-				<File Id="veracrypt.cat" Name="veracrypt.cat" Source="$(sys.CURRENTDIR)\veracrypt-x64.cat" KeyPath="yes" Checksum="yes" DiskId="1" />
+				<File Id="paladincrypt.cat" Name="paladincrypt.cat" Source="$(sys.CURRENTDIR)\paladincrypt-x64.cat" KeyPath="yes" Checksum="yes" DiskId="1" />
 			</Component>
 			<Component Id="VeraCryptExe" Guid="{9C13F7BE-6ACE-48DE-BD44-714F421ADC2C}">
 				<File Id="VeraCrypt.exe" Name="VeraCrypt.exe" Source="$(sys.CURRENTDIR)\VeraCrypt-x64.exe" KeyPath="yes" DiskId="1" />
 			</Component>
 			<Component Id="veracryptInf" Guid="{955B99DC-74C3-476D-8ECE-52FD0916EA34}">
-				<File Id="veracrypt.inf" Name="veracrypt.inf" Source="$(sys.CURRENTDIR)\veracrypt.inf" KeyPath="yes" Checksum="yes" DiskId="1" />
+				<File Id="paladincrypt.inf" Name="paladincrypt.inf" Source="$(sys.CURRENTDIR)\paladincrypt.inf" KeyPath="yes" Checksum="yes" DiskId="1" />
 			</Component>
 			<Component Id="veracryptSys" Guid="{5CE01773-01EA-417C-BBA4-8363881763DC}">
-				<File Id="veracrypt.sys" Name="veracrypt.sys" Source="$(sys.CURRENTDIR)\veracrypt-x64.sys" KeyPath="yes" DiskId="1" />
+				<File Id="paladincrypt.sys" Name="paladincrypt.sys" Source="$(sys.CURRENTDIR)\paladincrypt-x64.sys" KeyPath="yes" DiskId="1" />
 			</Component>
 			<Component Id="VeraCryptExpanderExe" Guid="{FF1F4376-9025-4124-808E-1C4B58024F14}">
 				<File Id="VeraCryptExpander.exe" Name="VeraCryptExpander.exe" Source="$(sys.CURRENTDIR)\VeraCryptExpander-x64.exe" KeyPath="yes" DiskId="1" />

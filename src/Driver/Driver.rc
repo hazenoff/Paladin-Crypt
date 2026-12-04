@@ -47,7 +47,7 @@ BEGIN
             VALUE "FileDescription", "VeraCrypt Driver"
             VALUE "FileVersion", "1.27.0"
             VALUE "LegalTrademarks", "VeraCrypt"
-            VALUE "OriginalFilename", "veracrypt.sys"
+            VALUE "OriginalFilename", "paladincrypt.sys"
             VALUE "ProductName", "VeraCrypt"
             VALUE "ProductVersion", "1.27.0"
         END

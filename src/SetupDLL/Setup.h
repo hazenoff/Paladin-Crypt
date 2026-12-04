@@ -27,10 +27,10 @@ static wchar_t *szFiles[]=
 	L"AVeraCrypt.exe",
 	L"AVeraCryptExpander.exe",
 	L"AVeraCrypt Format.exe",
-	L"Averacrypt.inf",
-	L"Averacrypt.cat",
-	L"Averacrypt.sys",
-	L"Dveracrypt.sys",
+	L"Apaladincrypt.inf",
+	L"Apaladincrypt.cat",
+	L"Apaladincrypt.sys",
+	L"Dpaladincrypt.sys",
 	L"AVeraCrypt Setup.exe",
 	L"XLanguages.zip",
 	L"Xdocs.zip",
@@ -48,11 +48,11 @@ static wchar_t *szCompressedFiles[]=
 	L"VeraCrypt-arm64.exe",
 	L"VeraCryptExpander-arm64.exe",
 	L"VeraCrypt Format-arm64.exe",
-	L"veracrypt.inf",
-	L"veracrypt-x64.cat",
-	L"veracrypt-x64.sys",
-	L"veracrypt-arm64.cat",
-	L"veracrypt-arm64.sys",
+	L"paladincrypt.inf",
+	L"paladincrypt-x64.cat",
+	L"paladincrypt-x64.sys",
+	L"paladincrypt-arm64.cat",
+	L"paladincrypt-arm64.sys",
 	L"Languages.zip",
 	L"docs.zip"
 };
@@ -66,7 +66,7 @@ static wchar_t *szLegacyFiles[]=
 	L"VeraCrypt-x64.exe",
 	L"VeraCryptExpander-x64.exe",
 	L"VeraCrypt Format-x64.exe",
-	L"veracrypt-x64.sys",
+	L"paladincrypt-x64.sys",
 };
 
 #define NBR_COMPRESSED_FILES (sizeof(szCompressedFiles) / sizeof(szCompressedFiles[0]))

@@ -79,20 +79,21 @@ jobs:
           Get-ChildItem "C:\ProgramData\chocolatey\lib\yasm" -Recurse -Filter yasm*.exe | Select-Object -First 1 |
             ForEach-Object { Copy-Item $_.FullName "C:\Program Files\NASM\yasm.exe" }
       - uses: microsoft/setup-msbuild@v2
-      - name: Build solution Release|x64
-        run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=x64
-      - name: Show WDK InfVerif target (diagnostic)
+      # The solution does NOT build the driver for Release|x64; build it first (it copies paladincrypt-x64.sys
+      # into Setup Files) with SolutionDir, which its include paths need.
+      - name: Build driver Release|x64
         shell: pwsh
         run: |
-          $t = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\build" -Recurse -Filter WindowsDriver.common.targets | Select-Object -First 1
-          $l = Get-Content $t.FullName
-          $i = ($l | Select-String -Pattern 'InfVerif' | Select-Object -First 12)
-          $i | ForEach-Object { "{0}: {1}" -f $_.LineNumber, $_.Line.Trim() }
-          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10" -Recurse -Filter InfVerif.dll -ErrorAction SilentlyContinue | ForEach-Object FullName
-      # The solution does NOT build the driver for Release|x64: src/Release/Setup Files ships IDRIX-signed .sys
-      # files. The driver project needs SolutionDir when built on its own.
-      - name: Build driver Release|x64
-        run: msbuild src\Driver\Driver.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir=${{ github.workspace }}\src\
+          msbuild src\Driver\Driver.vcxproj /m /p:Configuration=Release /p:Platform=x64 "/p:SolutionDir=${{ github.workspace }}\src\" "/flp:LogFile=driver.log;Verbosity=minimal"
+          $code = $LASTEXITCODE
+          # The runner WDK cannot run InfVerif (x86\InfVerif.dll missing, FV-CI-0002). Any OTHER error fails the job.
+          $errs = Select-String -Path driver.log -Pattern ': error ' | Where-Object { $_.Line -notmatch 'INF verification exception' }
+          $errs | ForEach-Object { $_.Line }
+          if ($code -ne 0 -or $errs) { throw "driver build failed (exit $code, $($errs.Count) non-InfVerif errors)" }
+          if (-not (Test-Path "src\Driver\x64\Release\paladincrypt.sys")) { throw "paladincrypt.sys not produced" }
+          Get-Item "src\Driver\x64\Release\paladincrypt.sys" | Format-List Name, Length
+      - name: Build solution Release|x64
+        run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=x64
       - name: Collect unsigned binaries
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,5 +101,6 @@ jobs:
           name: paladin-crypt-unsigned-x64
           path: |
             src/Release/Setup Files/*.exe
-            src/Driver/**/*.sys
+            src/Driver/x64/Release/paladincrypt.sys
+            src/Driver/x64/Release/paladincrypt.inf
           if-no-files-found: warn
