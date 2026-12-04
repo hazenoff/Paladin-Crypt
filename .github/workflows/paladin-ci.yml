@@ -94,6 +94,9 @@ jobs:
           Get-Item "src\Driver\x64\Release\paladincrypt.sys" | Format-List Name, Length
       - name: Build solution Release|x64
         run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=x64
+      # Setup, SetupDLL, COMReg and Portable exist only as Release|Win32 in the solution (found 2026-12-04).
+      - name: Build solution Release|Win32 (installer projects)
+        run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=Win32
       - name: Collect unsigned binaries
         if: always()
         uses: actions/upload-artifact@v4
