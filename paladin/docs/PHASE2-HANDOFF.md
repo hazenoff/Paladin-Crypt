@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-04, updated for 0.2.0 Bastion)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-04, updated for 0.2.3 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -59,18 +59,30 @@ matching 'VeraCrypt'; shared %APPDATA% config; legacy 'VeraCryptService' removal
 Bugs caught by review, not by compile: Ntdriver filter search length 9 -> 12; Setup own-file wcsstr; Mount
 launching Format/Expander by composed name; TC_APP_NAME + '.exe' compositions.
 
-## 2.2 plan (next)
-1. Display name: TC_APP_NAME -> "Paladin Crypt", BUT first add TC_BOOT_LOADER_SIGNATURE "VeraCrypt" and use it
-   in BootEncryption.cpp MBR/DCS byte matches (loader binaries still say VeraCrypt).
-2. Window titles + instance detection together: Dlgcode.c wcsstr/wcscmp on titles (3614, 12372, 12395),
-   Tcformat.c 560 -- today a running VeraCrypt window counts as "another Paladin Crypt instance".
-3. .rc CAPTION/version resources (ProductName, FileDescription, CompanyName, LegalTrademarks), Language.xml
-   English strings, then Translations/*.xml (proper noun replace; keep URLs/credits; xml-schema root stays
-   with the loader).
-4. Docs/help names (User Guide .chm/.pdf), shortcuts 'Website.url', rescue disk names, file-type text,
-   default volume extension (.hc -> decide, e.g. .pcv).
-5. WiX: product Name/Manufacturer, shortcut names; add an MSI build to CI (WiX 3 on runner: UNVERIFIED).
-6. Remaining 'VeraCrypt' identifiers in code/comments: leave (attribution) unless user-visible.
+## 2.2 display name -- DONE (0.2.3, 2026-12-04), commit f7343a4, CI run 47424344293 (all 3 jobs green;
+x64 + Win32 + driver built, warning set identical to the 2.1 run)
+- TC_APP_NAME "Paladin Crypt"; MBR/DCS byte matches use TC_BOOT_LOADER_SIGNATURE "VeraCrypt".
+- Dialog tag TC_DLG_WINDOW_MARKER 'PLDN' (VeraCrypt tags 'VERA', FV-VC-0020): a running VeraCrypt window no
+  longer counts as a Paladin Crypt instance. Titles/captions match the instance-detection strings.
+- .rc captions/control text/VERSIONINFO; Language.xml + 42 translations via paladin/tools/rebrand_lang.py
+  (unit-tested, idempotent). Kept "VeraCrypt" only where the text names unchanged VeraCrypt pre-boot code
+  (Boot Loader, Rescue Disk, EFI entries) or the bundled VeraCrypt user guide; translations keep those 87
+  keys whole. XML roots stay <VeraCrypt> (loader + config reader, FV-VC-0021). DIST_PACKAGE_CORRUPTED dropped
+  from translations (falls back to English, which points to the GitHub releases page).
+- Volume extension .hc -> .pcvol (.pcv belongs to Picocrypt/MozBackup, FV-VC-0019).
+- WiX: Manufacturer/ProductName/strings/cabinet/website shortcut; MSI output PaladinCrypt_Setup_*.
+- TC_HOMEPAGE/TC_APPLINK -> https://github.com/hazenoff/Paladin-Crypt.
+Bugs caught (2.1 leftovers the old guard missed, now guarded): WiX wrote memory/screen-protection values into
+Services\veracrypt (VeraCrypt's service key); WiX .pcvol/.hc pointed to ProgID VeraCryptVolume; x64/ARM64
+ProductCodes and the desktop-shortcut component GUID were upstream's (FV-VC-0022); EXE uninstaller deleted
+HKLM\Software\Classes\.hc and every user's FileExts\.hc (VeraCrypt's association).
+Deferred (not display-name work): online help links still open veracrypt.jp documentation pages and the
+bundled .chm/.pdf guide is VeraCrypt's (Paladin docs = later phase); in-binary VERSION_STRING is still
+VeraCrypt's 1.27.x (version scheme in binaries = with 2.3); MSI build in CI not added (WiX v3 on the runner:
+UNVERIFIED-OWED, and the MSI needs the signed driver from 2.9); dialog control widths for the longer name not
+checked on screen (owed: Windows VM visual check in 2.8).
+
+Next: 2.3 (paladin/core into the user-mode projects + Win32 console vector test).
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
