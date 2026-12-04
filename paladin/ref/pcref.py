@@ -1,0 +1,388 @@
+"""Paladin Crypt container format v1 -- REFERENCE implementation (Python, test oracle only).
+
+Normative companion of paladin/docs/SPEC-FORMAT-v1.md (draft 0.3). The C core must reproduce the golden
+vectors this module writes. Not for production use: performance, side channels and memory hygiene are
+not goals here.
+
+Header region (65,536 bytes) = salt[64] || C || T[64]
+  Mode P / P+K : C = E(body[65,408])
+  Mode K       : salt[64] || u16 N || N * keyslot[16,150] || C || T   (keyslots in clear, not deniable)
+E   = XChaCha20(k_xc, n_xc, AES-256-CTR(k_aes, ctr0, body))        (two cipher families)
+T   = KMAC256(k_mac, salt || [clear keyslot table] || C, 64, custom "PQV1 hdr")
+All integers big-endian (as VeraCrypt headers).
+"""
+import hashlib, hmac, os, struct
+
+from argon2.low_level import hash_secret_raw, Type
+from Crypto.Cipher import ChaCha20
+from Crypto.Hash import KMAC256
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+import oqs_ctypes as oqs
+
+REGION = 65536
+SALT = 64
+TAG = 64
+BODY = REGION - SALT - TAG            # 65,408
+MAGIC = b"PQV1"
+FORMAT_VERSION = 1
+MIN_PROGRAM_VERSION = 1
+KEYSLOT = 1 + 32 + 1568 + 14421 + 32 + 64 + 32   # 16,150
+MAX_KEYSLOTS = 3
+SIGBLOCK = 32 + 4627 + 29792                   # 34,451
+FIXED = 132                                    # body bytes before the keyslot table
+
+F_HIDDEN, F_KEYSLOTS, F_SIGNED, F_L4, F_KEYPAIR_ONLY = 1, 2, 4, 8, 16
+
+# cascade layer ids -> data key length
+LAYERS = {0x40: ("AES-256-XTS", 64), 0x41: ("Twofish-256-XTS", 64), 0x42: ("Serpent-256-XTS", 64),
+          0x43: ("Threefish-1024", 144), 0x44: ("XChaCha20", 32)}
+DEFAULT_CASCADE = (0x40, 0x41, 0x42, 0x00)
+
+
+class PcError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- primitives
+def sha3_512(*parts):
+    h = hashlib.sha3_512()
+    for p in parts:
+        h.update(p)
+    return h.digest()
+
+
+def sha3_256(*parts):
+    h = hashlib.sha3_256()
+    for p in parts:
+        h.update(p)
+    return h.digest()
+
+
+def shake256(n, *parts):
+    h = hashlib.shake_256()
+    for p in parts:
+        h.update(p)
+    return h.digest(n)
+
+
+def hkdf(ikm, salt, info, n):
+    return HKDF(algorithm=hashes.SHA3_512(), length=n, salt=salt, info=info).derive(ikm)
+
+
+def kmac256(key, data, custom):
+    return KMAC256.new(key=key, mac_len=64, custom=custom).update(data).digest()
+
+
+def xor(a, b):
+    return bytes(x ^ y for x, y in zip(a, b))
+
+
+def argon2_params(pim):
+    """Same mapping as VeraCrypt Common/Pkcs5.c get_argon2_params (FV-VC-0010). Returns (t_cost, m_cost_kib)."""
+    if pim < 0:
+        pim = 0
+    if pim == 0:
+        pim = 12
+    m = min(64 + (pim - 1) * 32, 1024) * 1024
+    t = 3 + (pim - 1) // 3 if pim <= 31 else 13 + (pim - 31)
+    return t, m
+
+
+def k_pw(password, keyfile_hash, salt, t_cost, m_cost):
+    """Argon2id, parallelism 1 (as VeraCrypt), 64-byte output."""
+    secret = password + (keyfile_hash or b"")
+    if not secret:
+        raise PcError("empty password and no keyfiles")
+    return hash_secret_raw(secret, salt, time_cost=t_cost, memory_cost=m_cost, parallelism=1,
+                           hash_len=64, type=Type.ID)
+
+
+def header_keys(ikm, salt):
+    k = hkdf(ikm, salt, b"PQV1 hdr", 168)
+    return {"k_aes": k[0:32], "ctr0": k[32:48], "k_xc": k[48:80], "n_xc": k[80:104], "k_mac": k[104:168]}
+
+
+def header_crypt(keys, data):
+    """Encrypt and decrypt are the same operation (two stream ciphers)."""
+    aes = Cipher(algorithms.AES(keys["k_aes"]), modes.CTR(keys["ctr0"])).encryptor().update(data)
+    return ChaCha20.new(key=keys["k_xc"], nonce=keys["n_xc"]).encrypt(aes)
+
+
+def data_keys(ms, cascade):
+    """Data keys depend on MS only, so a header rewrite (new salt, new password) never touches data."""
+    out = []
+    for i, lid in enumerate(cascade):
+        if lid == 0:
+            continue
+        if lid not in LAYERS:
+            raise PcError("unknown cascade layer id 0x%02x" % lid)
+        out.append((lid, hkdf(ms, b"", b"PQV1 data" + bytes([i, lid]), LAYERS[lid][1])))
+    return out
+
+
+# ---------------------------------------------------------------- recipient keys
+def recipient_keygen():
+    x = X25519PrivateKey.generate()
+    x_sk = x.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
+    x_pk = x.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    m_pk, m_sk = oqs.kem_keypair("ml_kem_1024")
+    h_pk, h_sk = oqs.kem_keypair("hqc_5")
+    return {"pk": (x_pk, m_pk, h_pk), "sk": (x_sk, m_sk, h_sk)}
+
+
+def fingerprint(pk):
+    return sha3_256(*pk)
+
+
+def combine(ss_x, ss_m, ss_h, pk, ct_x, ct_m, ct_h):
+    x_pk, m_pk, h_pk = pk
+    return sha3_512(b"PQV1-KEM", ss_x, ss_m, ss_h, x_pk, ct_x, m_pk, ct_m, h_pk, ct_h)
+
+
+def kem_seal(pk):
+    """Returns (ss, ct_x, ct_m, ct_h)."""
+    e = X25519PrivateKey.generate()
+    ct_x = e.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    ss_x = e.exchange(X25519PublicKey.from_public_bytes(pk[0]))
+    ct_m, ss_m = oqs.kem_encaps("ml_kem_1024", pk[1])
+    ct_h, ss_h = oqs.kem_encaps("hqc_5", pk[2])
+    return combine(ss_x, ss_m, ss_h, pk, ct_x, ct_m, ct_h), ct_x, ct_m, ct_h
+
+
+def kem_open(key, ct_x, ct_m, ct_h):
+    x_sk, m_sk, h_sk = key["sk"]
+    ss_x = X25519PrivateKey.from_private_bytes(x_sk).exchange(X25519PublicKey.from_public_bytes(ct_x))
+    ss_m = oqs.kem_decaps("ml_kem_1024", ct_m, m_sk)
+    ss_h = oqs.kem_decaps("hqc_5", ct_h, h_sk)
+    return combine(ss_x, ss_m, ss_h, key["pk"], ct_x, ct_m, ct_h)
+
+
+def keyslot_pack(ct_x, ct_m, ct_h, fpr, wrapped, check):
+    s = b"\x01" + ct_x + ct_m + ct_h + fpr + wrapped + check
+    assert len(s) == KEYSLOT
+    return s
+
+
+def keyslot_unpack(s):
+    if len(s) != KEYSLOT or s[0] != 1:
+        raise PcError("bad keyslot")
+    o = 1
+    ct_x = s[o:o + 32]; o += 32
+    ct_m = s[o:o + 1568]; o += 1568
+    ct_h = s[o:o + 14421]; o += 14421
+    fpr = s[o:o + 32]; o += 32
+    wrapped = s[o:o + 64]; o += 64
+    check = s[o:o + 32]
+    return ct_x, ct_m, ct_h, fpr, wrapped, check
+
+
+def make_slot(pk, secret, wrap_label, extra):
+    ss, ct_x, ct_m, ct_h = kem_seal(pk)
+    wrapped = xor(secret, shake256(64, wrap_label, ss, extra))
+    return keyslot_pack(ct_x, ct_m, ct_h, fingerprint(pk), wrapped, sha3_256(b"PQV1 chk", secret))
+
+
+def try_slots(slots, key, wrap_label, extra):
+    fpr = fingerprint(key["pk"])
+    for s in slots:
+        ct_x, ct_m, ct_h, sfpr, wrapped, check = keyslot_unpack(s)
+        if not hmac.compare_digest(sfpr, fpr):
+            continue
+        secret = xor(wrapped, shake256(64, wrap_label, kem_open(key, ct_x, ct_m, ct_h), extra))
+        if hmac.compare_digest(sha3_256(b"PQV1 chk", secret), check):
+            return secret
+    raise PcError("no keyslot opens with this key")
+
+
+# ---------------------------------------------------------------- body
+def body_pack(meta, ms_field, slots, signer, rnd=os.urandom, size=BODY):
+    flags = meta["flags"]
+    b = bytearray(rnd(size))
+    struct.pack_into(">4sHHII", b, 0, MAGIC, FORMAT_VERSION, MIN_PROGRAM_VERSION, flags, meta["sector_size"])
+    struct.pack_into(">QQQ", b, 16, meta["volume_size"], meta["data_offset"], meta["data_length"])
+    b[40:48] = bytes(meta["cascade"]) + b"\x00" * (8 - len(meta["cascade"]))
+    b[48:64] = b"\x00" * 16                       # reserved alg ids / future use, must be zero in v1
+    b[64:128] = ms_field
+    struct.pack_into(">HH", b, 128, len(slots), 0)
+    o = FIXED
+    for s in slots:
+        b[o:o + KEYSLOT] = s
+        o += KEYSLOT
+    if flags & F_SIGNED:
+        if o + SIGBLOCK > size:
+            raise PcError("signature block does not fit")
+        msg = b"PQV1 sig" + bytes(b[:o])
+        (d_pk, d_sk), (s_pk, s_sk) = signer
+        b[o:o + 32] = sha3_256(d_pk, s_pk)
+        b[o + 32:o + 32 + 4627] = oqs.sig_sign("ml_dsa_87", msg, d_sk)
+        b[o + 32 + 4627:o + SIGBLOCK] = oqs.sig_sign("slh_dsa_pure_shake_256s", msg, s_sk)
+    if o > size:
+        raise PcError("keyslots do not fit")
+    return bytes(b)
+
+
+def body_unpack(b, signer_pk=None):
+    magic, ver, minprog, flags, sector = struct.unpack_from(">4sHHII", b, 0)
+    if magic != MAGIC:
+        raise PcError("bad magic")
+    if ver != FORMAT_VERSION or minprog > MIN_PROGRAM_VERSION:
+        raise PcError("unsupported format version %d (needs program %d)" % (ver, minprog))
+    vsize, doff, dlen = struct.unpack_from(">QQQ", b, 16)
+    cascade = tuple(x for x in b[40:44])
+    if any(b[44:64]):
+        raise PcError("reserved fields not zero")
+    for lid in cascade:
+        if lid and lid not in LAYERS:
+            raise PcError("unknown cascade layer id 0x%02x" % lid)
+    n, _ = struct.unpack_from(">HH", b, 128)
+    if n > MAX_KEYSLOTS:
+        raise PcError("too many keyslots")
+    slots = [b[FIXED + i * KEYSLOT:FIXED + (i + 1) * KEYSLOT] for i in range(n)]
+    o = FIXED + n * KEYSLOT
+    if flags & F_SIGNED:
+        if signer_pk is None:
+            raise PcError("volume is signed: signer public key required")
+        d_pk, s_pk = signer_pk
+        msg = b"PQV1 sig" + bytes(b[:o])
+        if b[o:o + 32] != sha3_256(d_pk, s_pk):
+            raise PcError("signed by a different key")
+        if not (oqs.sig_verify("ml_dsa_87", msg, b[o + 32:o + 32 + 4627], d_pk) and
+                oqs.sig_verify("slh_dsa_pure_shake_256s", msg, b[o + 32 + 4627:o + SIGBLOCK], s_pk)):
+            raise PcError("header signature invalid")
+    return {"flags": flags, "sector_size": sector, "volume_size": vsize, "data_offset": doff,
+            "data_length": dlen, "cascade": cascade, "ms_field": bytes(b[64:128]), "slots": slots}
+
+
+# ---------------------------------------------------------------- header region
+def seal_region(meta, password=b"", keyfile_hash=None, argon=(3, 65536), recipients=(), signer=None,
+                ms=None, rnd=os.urandom):
+    """Returns (region_bytes, ms). Mode chosen from inputs:
+       password only -> P ; password + recipients -> P+K ; recipients only -> K."""
+    ms = ms or rnd(64)
+    salt = rnd(SALT)
+    meta = dict(meta)
+    flags = meta.get("flags", 0)
+    if signer:
+        flags |= F_SIGNED
+    if len(recipients) > MAX_KEYSLOTS:
+        raise PcError("at most %d recipients" % MAX_KEYSLOTS)
+    if password or keyfile_hash:
+        kp = k_pw(password, keyfile_hash, salt, *argon)
+        if recipients:
+            flags |= F_KEYSLOTS
+            slots = [make_slot(pk, ms, b"PQV1 wrapPK", kp) for pk in recipients]
+            ms_field = b"\x00" * 64
+        else:
+            slots, ms_field = [], ms
+        meta["flags"] = flags
+        body = body_pack(meta, ms_field, slots, signer, rnd)
+        keys = header_keys(kp, salt)
+        c = header_crypt(keys, body)
+        return salt + c + kmac256(keys["k_mac"], salt + c, b"PQV1 hdr"), ms
+    if not recipients:
+        raise PcError("need a password, keyfiles or a recipient")
+    if flags & F_HIDDEN:
+        raise PcError("hidden volumes need a password (keypair-only mode is not deniable)")
+    flags |= F_KEYPAIR_ONLY
+    meta["flags"] = flags
+    hk = rnd(64)
+    slots = [make_slot(pk, hk, b"PQV1 wrapK", b"") for pk in recipients]
+    table = struct.pack(">H", len(slots)) + b"".join(slots)
+    body = body_pack(meta, ms, [], signer, rnd, size=BODY - len(table))
+    keys = header_keys(hk, salt)
+    c = header_crypt(keys, body)
+    return salt + table + c + kmac256(keys["k_mac"], salt + table + c, b"PQV1 hdr"), ms
+
+
+def open_region(region, password=b"", keyfile_hash=None, argon=(3, 65536), key=None, signer_pk=None):
+    """Returns (meta, ms). Raises PcError on any failure (wrong secret, tamper, unsupported)."""
+    if len(region) != REGION:
+        raise PcError("region must be %d bytes" % REGION)
+    salt, tag = region[:SALT], region[-TAG:]
+    if password or keyfile_hash:
+        kp = k_pw(password, keyfile_hash, salt, *argon)
+        keys = header_keys(kp, salt)
+        c = region[SALT:-TAG]
+        if not hmac.compare_digest(kmac256(keys["k_mac"], salt + c, b"PQV1 hdr"), tag):
+            raise PcError("wrong password/keyfiles or damaged header")
+        meta = body_unpack(header_crypt(keys, c), signer_pk)
+        if meta["flags"] & F_KEYSLOTS:
+            if key is None:
+                raise PcError("this volume also needs a private key")
+            ms = try_slots(meta["slots"], key, b"PQV1 wrapPK", kp)
+        else:
+            ms = meta["ms_field"]
+        return meta, ms
+    if key is None:
+        raise PcError("need a password, keyfiles or a private key")
+    n = struct.unpack_from(">H", region, SALT)[0]
+    if n == 0 or n > MAX_KEYSLOTS:
+        raise PcError("not a keypair volume")
+    t_end = SALT + 2 + n * KEYSLOT
+    slots = [region[SALT + 2 + i * KEYSLOT:SALT + 2 + (i + 1) * KEYSLOT] for i in range(n)]
+    hk = try_slots(slots, key, b"PQV1 wrapK", b"")
+    keys = header_keys(hk, salt)
+    c = region[t_end:-TAG]
+    if not hmac.compare_digest(kmac256(keys["k_mac"], region[:t_end] + c, b"PQV1 hdr"), tag):
+        raise PcError("damaged header")
+    meta = body_unpack(header_crypt(keys, c), signer_pk)
+    if not meta["flags"] & F_KEYPAIR_ONLY:
+        raise PcError("flag mismatch")
+    return meta, meta["ms_field"]
+
+
+# ---------------------------------------------------------------- container layout (as VeraCrypt)
+def container_layout(size, hidden_size=0, sector=512):
+    """Outer data area = [128 KiB, size - 128 KiB). Hidden data sits at the end of the outer data area."""
+    if size < 4 * REGION + 64 * sector or size % sector:
+        raise PcError("bad container size")
+    outer = {"volume_size": size, "data_offset": 2 * REGION, "data_length": size - 4 * REGION, "sector_size": sector}
+    hidden = None
+    if hidden_size:
+        if hidden_size % sector or hidden_size >= outer["data_length"] // 2:
+            raise PcError("hidden volume must be sector-aligned and under half the outer data area")
+        hidden = {"volume_size": hidden_size, "data_offset": size - 2 * REGION - hidden_size,
+                  "data_length": hidden_size, "sector_size": sector}
+    return outer, hidden
+
+
+def build_container(size, outer_secret, hidden_secret=None, hidden_size=0, cascade=DEFAULT_CASCADE, rnd=os.urandom):
+    """Returns (bytes, {"outer": ms, "hidden": ms}). Data area is random fill (the C core encrypts data)."""
+    o_meta, h_meta = container_layout(size, hidden_size)
+    o_meta.update(cascade=cascade, flags=0)
+    buf = bytearray(rnd(size))
+    region, o_ms = seal_region(o_meta, rnd=rnd, **outer_secret)
+    buf[0:REGION] = region
+    backup, _ = seal_region(o_meta, ms=o_ms, rnd=rnd, **outer_secret)       # own salt
+    buf[size - 2 * REGION:size - REGION] = backup
+    out = {"outer": o_ms}
+    if hidden_secret:
+        h_meta.update(cascade=cascade, flags=F_HIDDEN)
+        region, h_ms = seal_region(h_meta, rnd=rnd, **hidden_secret)
+        buf[REGION:2 * REGION] = region
+        backup, _ = seal_region(h_meta, ms=h_ms, rnd=rnd, **hidden_secret)
+        buf[size - REGION:size] = backup
+        out["hidden"] = h_ms
+    return bytes(buf), out
+
+
+def open_container(buf, secret, use_backup=False):
+    """Tries the normal region, then the hidden region. Returns (which, meta, ms)."""
+    n = len(buf)
+    spots = ((n - 2 * REGION, "outer"), (n - REGION, "hidden")) if use_backup else ((0, "outer"), (REGION, "hidden"))
+    errs = []
+    for off, which in spots:
+        try:
+            meta, ms = open_region(buf[off:off + REGION], **secret)
+            if (which == "hidden") != bool(meta["flags"] & F_HIDDEN):
+                raise PcError("hidden flag does not match header position")
+            return which, meta, ms
+        except PcError as e:
+            errs.append(str(e))
+    # a region that authenticated but failed later says more than a MAC mismatch on the other region
+    specific = [e for e in errs if not e.startswith("wrong password")]
+    raise PcError("cannot open: %s" % (specific or errs)[0])

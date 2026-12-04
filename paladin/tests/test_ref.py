@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""Paladin Crypt reference-implementation test suite + golden-vector writer.
+
+  PC_LIBOQS=/path/liboqs.so python3 -I paladin/tests/test_ref.py            # run all tests
+  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-vectors DIR    # (re)write golden vectors
+  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --check-vectors DIR    # vectors still open/verify
+"""
+import hashlib, json, os, struct, sys, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "ref"))
+import pcref as P  # noqa: E402
+
+FAST = (3, 65536)          # test-only Argon2id cost (64 MiB); real volumes use argon2_params(pim)
+
+
+def det_rng(seed):
+    """Deterministic byte stream for golden vectors (SHAKE256 counter mode)."""
+    state = {"n": 0}
+
+    def rnd(k):
+        state["n"] += 1
+        return hashlib.shake_256(seed + struct.pack(">Q", state["n"])).digest(k)
+    return rnd
+
+
+def chi2(b):
+    c = [0] * 256
+    for v in b:
+        c[v] += 1
+    e = len(b) / 256.0
+    return sum((x - e) ** 2 / e for x in c)
+
+
+META = {"volume_size": 8 << 20, "data_offset": 131072, "data_length": (8 << 20) - 262144,
+        "sector_size": 512, "cascade": P.DEFAULT_CASCADE, "flags": 0}
+
+_KEYS = {}
+
+
+def key(i):
+    if i not in _KEYS:
+        _KEYS[i] = P.recipient_keygen()
+    return _KEYS[i]
+
+
+def signer():
+    if "signer" not in _KEYS:
+        _KEYS["signer"] = (P.oqs.sig_keypair("ml_dsa_87"), P.oqs.sig_keypair("slh_dsa_pure_shake_256s"))
+    return _KEYS["signer"]
+
+
+def signer_pk(s):
+    return (s[0][0], s[1][0])
+
+
+def reseal_body(region, password, body_mut):
+    """Decrypt a mode-P region, mutate the body, re-encrypt with the same keys (valid MAC)."""
+    salt = region[:P.SALT]
+    keys = P.header_keys(P.k_pw(password, None, salt, *FAST), salt)
+    body = bytearray(P.header_crypt(keys, region[P.SALT:-P.TAG]))
+    body_mut(body)
+    c = P.header_crypt(keys, bytes(body))
+    return salt + c + P.kmac256(keys["k_mac"], salt + c, b"PQV1 hdr")
+
+
+class ModeP(unittest.TestCase):
+    def setUp(self):
+        self.region, self.ms = P.seal_region(META, password=b"correct horse", argon=FAST)
+
+    def test_roundtrip(self):
+        meta, ms = P.open_region(self.region, password=b"correct horse", argon=FAST)
+        self.assertEqual(ms, self.ms)
+        self.assertEqual(meta["volume_size"], META["volume_size"])
+        self.assertEqual(meta["cascade"], P.DEFAULT_CASCADE)
+        self.assertEqual(len(self.region), P.REGION)
+
+    def test_wrong_password(self):
+        with self.assertRaises(P.PcError):
+            P.open_region(self.region, password=b"correct horsf", argon=FAST)
+
+    def test_wrong_argon_cost(self):
+        with self.assertRaises(P.PcError):
+            P.open_region(self.region, password=b"correct horse", argon=(4, 65536))
+
+    def test_keyfile_is_second_factor(self):
+        r, _ = P.seal_region(META, password=b"pw", keyfile_hash=b"\x11" * 64, argon=FAST)
+        P.open_region(r, password=b"pw", keyfile_hash=b"\x11" * 64, argon=FAST)
+        with self.assertRaises(P.PcError):
+            P.open_region(r, password=b"pw", argon=FAST)
+
+    def test_tamper_every_part(self):
+        for off in (0, 63, 64, 1000, P.REGION - P.TAG - 1, P.REGION - P.TAG, P.REGION - 1):
+            bad = bytearray(self.region)
+            bad[off] ^= 1
+            with self.assertRaises(P.PcError, msg="offset %d" % off):
+                P.open_region(bytes(bad), password=b"correct horse", argon=FAST)
+
+    def test_truncated(self):
+        with self.assertRaises(P.PcError):
+            P.open_region(self.region[:-1], password=b"correct horse", argon=FAST)
+
+    def test_region_looks_random(self):
+        self.assertLess(chi2(self.region), 330)
+
+    def test_unknown_cascade_id_refused(self):
+        r = reseal_body(self.region, b"correct horse", lambda b: b.__setitem__(43, 0x7f))
+        with self.assertRaisesRegex(P.PcError, "unknown cascade"):
+            P.open_region(r, password=b"correct horse", argon=FAST)
+
+    def test_future_version_refused(self):
+        r = reseal_body(self.region, b"correct horse", lambda b: struct.pack_into(">H", b, 4, 2))
+        with self.assertRaisesRegex(P.PcError, "unsupported format"):
+            P.open_region(r, password=b"correct horse", argon=FAST)
+
+    def test_reserved_nonzero_refused(self):
+        r = reseal_body(self.region, b"correct horse", lambda b: b.__setitem__(50, 1))
+        with self.assertRaisesRegex(P.PcError, "reserved"):
+            P.open_region(r, password=b"correct horse", argon=FAST)
+
+    def test_bad_magic_refused(self):
+        r = reseal_body(self.region, b"correct horse", lambda b: b.__setitem__(0, ord("X")))
+        with self.assertRaisesRegex(P.PcError, "magic"):
+            P.open_region(r, password=b"correct horse", argon=FAST)
+
+    def test_password_change_keeps_data_keys(self):
+        r2, ms2 = P.seal_region(META, password=b"new password", argon=FAST, ms=self.ms)
+        self.assertEqual(ms2, self.ms)
+        self.assertNotEqual(r2[:64], self.region[:64])
+        self.assertEqual(P.data_keys(self.ms, P.DEFAULT_CASCADE), P.data_keys(ms2, P.DEFAULT_CASCADE))
+
+
+class DataKeys(unittest.TestCase):
+    def test_layers_independent_and_sized(self):
+        ks = P.data_keys(b"\x42" * 64, (0x40, 0x41, 0x42, 0x43))
+        self.assertEqual([len(k) for _, k in ks], [64, 64, 64, 144])
+        self.assertEqual(len({k[:32] for _, k in ks}), 4)
+
+    def test_position_matters(self):
+        a = dict(P.data_keys(b"\x42" * 64, (0x40, 0x41, 0x42, 0)))
+        b = dict(P.data_keys(b"\x42" * 64, (0x41, 0x40, 0x42, 0)))
+        self.assertNotEqual(a[0x40], b[0x40])
+
+    def test_unknown_layer(self):
+        with self.assertRaises(P.PcError):
+            P.data_keys(b"\x00" * 64, (0x99,))
+
+
+class Argon2Mapping(unittest.TestCase):
+    def test_matches_veracrypt_examples(self):        # Common/Pkcs5.c get_argon2_params doc examples
+        self.assertEqual(P.argon2_params(0), (6, 425984))
+        self.assertEqual(P.argon2_params(12), (6, 425984))
+        self.assertEqual(P.argon2_params(31), (13, 1048576))
+        self.assertEqual(P.argon2_params(32), (14, 1048576))
+        self.assertEqual(P.argon2_params(1), (3, 65536))
+        self.assertEqual(P.argon2_params(-5), (6, 425984))
+
+
+class ModePK(unittest.TestCase):
+    def test_needs_both_factors(self):
+        r, ms = P.seal_region(META, password=b"pw", argon=FAST, recipients=[key(1)["pk"]])
+        meta, got = P.open_region(r, password=b"pw", argon=FAST, key=key(1))
+        self.assertEqual(got, ms)
+        self.assertTrue(meta["flags"] & P.F_KEYSLOTS)
+        self.assertEqual(meta["ms_field"], b"\x00" * 64)
+        with self.assertRaisesRegex(P.PcError, "private key"):
+            P.open_region(r, password=b"pw", argon=FAST)
+        with self.assertRaises(P.PcError):
+            P.open_region(r, password=b"pw", argon=FAST, key=key(2))
+        with self.assertRaises(P.PcError):
+            P.open_region(r, password=b"wrong", argon=FAST, key=key(1))
+        with self.assertRaises(P.PcError):
+            P.open_region(r, key=key(1))
+        self.assertLess(chi2(r), 330)                 # still deniable
+
+    def test_three_recipients_each_open(self):
+        r, ms = P.seal_region(META, password=b"pw", argon=FAST, recipients=[key(i)["pk"] for i in (1, 2, 3)])
+        for i in (1, 2, 3):
+            self.assertEqual(P.open_region(r, password=b"pw", argon=FAST, key=key(i))[1], ms)
+
+    def test_four_recipients_refused(self):
+        with self.assertRaises(P.PcError):
+            P.seal_region(META, password=b"pw", argon=FAST, recipients=[key(i)["pk"] for i in (1, 2, 3, 4)])
+
+
+class ModeK(unittest.TestCase):
+    def test_each_recipient_opens(self):
+        r, ms = P.seal_region(META, recipients=[key(1)["pk"], key(2)["pk"]])
+        for i in (1, 2):
+            meta, got = P.open_region(r, key=key(i))
+            self.assertEqual(got, ms)
+            self.assertTrue(meta["flags"] & P.F_KEYPAIR_ONLY)
+        with self.assertRaises(P.PcError):
+            P.open_region(r, key=key(3))
+        with self.assertRaises(P.PcError):
+            P.open_region(r, password=b"anything", argon=FAST)
+
+    def test_tamper_keyslot_and_body(self):
+        r, _ = P.seal_region(META, recipients=[key(1)["pk"]])
+        for off in (64, 65, 66 + 100, 66 + P.KEYSLOT + 10, P.REGION - 1):
+            bad = bytearray(r)
+            bad[off] ^= 1
+            with self.assertRaises(P.PcError, msg="offset %d" % off):
+                P.open_region(bytes(bad), key=key(1))
+
+    def test_hidden_refused_without_password(self):
+        m = dict(META, flags=P.F_HIDDEN)
+        with self.assertRaisesRegex(P.PcError, "hidden"):
+            P.seal_region(m, recipients=[key(1)["pk"]])
+
+
+class Signed(unittest.TestCase):
+    def test_signed_password_volume(self):
+        s = signer()
+        r, ms = P.seal_region(META, password=b"pw", argon=FAST, signer=s)
+        meta, got = P.open_region(r, password=b"pw", argon=FAST, signer_pk=signer_pk(s))
+        self.assertEqual(got, ms)
+        self.assertTrue(meta["flags"] & P.F_SIGNED)
+        with self.assertRaisesRegex(P.PcError, "signer public key"):
+            P.open_region(r, password=b"pw", argon=FAST)
+        other = (P.oqs.sig_keypair("ml_dsa_87"), P.oqs.sig_keypair("slh_dsa_pure_shake_256s"))
+        with self.assertRaisesRegex(P.PcError, "different key"):
+            P.open_region(r, password=b"pw", argon=FAST, signer_pk=signer_pk(other))
+
+    def test_signature_checked_not_just_fingerprint(self):
+        s = signer()
+        r, _ = P.seal_region(META, password=b"pw", argon=FAST, signer=s)
+        off = P.FIXED + 32 + 100                      # inside the ML-DSA signature
+        r2 = reseal_body(r, b"pw", lambda b: b.__setitem__(off, b[off] ^ 1))
+        with self.assertRaisesRegex(P.PcError, "signature invalid"):
+            P.open_region(r2, password=b"pw", argon=FAST, signer_pk=signer_pk(s))
+
+    def test_signed_keypair_volume_one_recipient(self):
+        s = signer()
+        r, ms = P.seal_region(META, recipients=[key(1)["pk"]], signer=s)
+        self.assertEqual(P.open_region(r, key=key(1), signer_pk=signer_pk(s))[1], ms)
+
+    def test_budget_signed_plus_two_slots_refused(self):
+        with self.assertRaisesRegex(P.PcError, "does not fit"):
+            P.seal_region(META, password=b"pw", argon=FAST, recipients=[key(1)["pk"], key(2)["pk"]], signer=signer())
+
+
+class Container(unittest.TestCase):
+    SIZE = 8 << 20
+
+    def test_outer_and_hidden(self):
+        outer = {"password": b"outer pw", "argon": FAST}
+        hidden = {"password": b"hidden pw", "argon": FAST}
+        buf, ms = P.build_container(self.SIZE, outer, hidden, hidden_size=1 << 20)
+        w, meta, got = P.open_container(buf, outer)
+        self.assertEqual((w, got), ("outer", ms["outer"]))
+        w, hmeta, got = P.open_container(buf, hidden)
+        self.assertEqual((w, got), ("hidden", ms["hidden"]))
+        self.assertTrue(hmeta["flags"] & P.F_HIDDEN)
+        # hidden data lies inside the outer data area and does not touch any header region
+        self.assertGreaterEqual(hmeta["data_offset"], meta["data_offset"])
+        self.assertLessEqual(hmeta["data_offset"] + hmeta["data_length"], meta["data_offset"] + meta["data_length"])
+        # backups open on their own
+        self.assertEqual(P.open_container(buf, outer, use_backup=True)[2], ms["outer"])
+        self.assertEqual(P.open_container(buf, hidden, use_backup=True)[2], ms["hidden"])
+        # backup headers use their own salt
+        self.assertNotEqual(buf[:64], buf[self.SIZE - 2 * P.REGION:self.SIZE - 2 * P.REGION + 64])
+        with self.assertRaises(P.PcError):
+            P.open_container(buf, {"password": b"neither", "argon": FAST})
+
+    def test_no_hidden_regions_indistinguishable(self):
+        with_h, _ = P.build_container(self.SIZE, {"password": b"a", "argon": FAST}, {"password": b"b", "argon": FAST}, 1 << 20)
+        without, _ = P.build_container(self.SIZE, {"password": b"a", "argon": FAST})
+        for buf in (with_h, without):
+            for s in (0, P.REGION, self.SIZE - 2 * P.REGION, self.SIZE - P.REGION):
+                self.assertLess(chi2(buf[s:s + P.REGION]), 330)
+
+    def test_hidden_flag_position_enforced(self):
+        buf, _ = P.build_container(self.SIZE, {"password": b"a", "argon": FAST}, {"password": b"b", "argon": FAST}, 1 << 20)
+        swapped = buf[P.REGION:2 * P.REGION] + buf[0:P.REGION] + buf[2 * P.REGION:]
+        with self.assertRaisesRegex(P.PcError, "hidden flag"):
+            P.open_container(swapped, {"password": b"b", "argon": FAST})
+
+    def test_bad_sizes(self):
+        with self.assertRaises(P.PcError):
+            P.container_layout(1000)
+        with self.assertRaises(P.PcError):
+            P.container_layout(self.SIZE, hidden_size=self.SIZE // 2)
+
+
+# ---------------------------------------------------------------- golden vectors
+def write_vectors(d):
+    os.makedirs(d, exist_ok=True)
+    out = {"format": "paladin-crypt-vectors/1", "spec": "SPEC-FORMAT-v1 draft 0.3", "argon_test": FAST, "vectors": []}
+    # V1: mode P, fully deterministic
+    rnd = det_rng(b"PC-V1")
+    r, ms = P.seal_region(META, password=b"Paladin Crypt V1", argon=FAST, rnd=rnd)
+    open(os.path.join(d, "v1-modeP.bin"), "wb").write(r)
+    salt = r[:64]
+    kp = P.k_pw(b"Paladin Crypt V1", None, salt, *FAST)
+    hk = P.header_keys(kp, salt)
+    body = P.header_crypt(hk, r[64:-64])
+    out["vectors"].append({"id": "V1", "mode": "P", "deterministic": True, "seed": "PC-V1", "file": "v1-modeP.bin",
+                           "password": "Paladin Crypt V1", "salt": salt.hex(), "k_pw": kp.hex(),
+                           "header_keys": {k: v.hex() for k, v in hk.items()},
+                           "body_sha3_256": hashlib.sha3_256(body).hexdigest(), "ms": ms.hex(),
+                           "data_keys": [[lid, k.hex()] for lid, k in P.data_keys(ms, (0x40, 0x41, 0x42, 0x43))],
+                           "region_sha3_256": hashlib.sha3_256(r).hexdigest()})
+    # V2: mode P at the real default cost (PIM 0 -> Argon2id t=6, m=416 MiB)
+    rnd = det_rng(b"PC-V2")
+    t, m = P.argon2_params(0)
+    r, ms = P.seal_region(META, password=b"Paladin Crypt V2", argon=(t, m), rnd=rnd)
+    open(os.path.join(d, "v2-modeP-pim0.bin"), "wb").write(r)
+    out["vectors"].append({"id": "V2", "mode": "P", "deterministic": True, "seed": "PC-V2", "file": "v2-modeP-pim0.bin",
+                           "password": "Paladin Crypt V2", "pim": 0, "argon": [t, m], "ms": ms.hex(),
+                           "k_pw": P.k_pw(b"Paladin Crypt V2", None, r[:64], t, m).hex(),
+                           "region_sha3_256": hashlib.sha3_256(r).hexdigest()})
+    # V3: mode P+K, V4: mode K -- KEM randomness is not seedable, so these are fixed artifacts
+    k1 = P.recipient_keygen()
+    json.dump({"pk": [x.hex() for x in k1["pk"]], "sk": [x.hex() for x in k1["sk"]]},
+              open(os.path.join(d, "recipient1.json"), "w"))
+    r, ms = P.seal_region(META, password=b"Paladin Crypt V3", argon=FAST, recipients=[k1["pk"]])
+    open(os.path.join(d, "v3-modePK.bin"), "wb").write(r)
+    out["vectors"].append({"id": "V3", "mode": "P+K", "deterministic": False, "file": "v3-modePK.bin",
+                           "password": "Paladin Crypt V3", "recipient": "recipient1.json", "ms": ms.hex()})
+    r, ms = P.seal_region(META, recipients=[k1["pk"]])
+    open(os.path.join(d, "v4-modeK.bin"), "wb").write(r)
+    out["vectors"].append({"id": "V4", "mode": "K", "deterministic": False, "file": "v4-modeK.bin",
+                           "recipient": "recipient1.json", "ms": ms.hex()})
+    # V5: combiner known-answer (pure function)
+    z = lambda n, c: bytes([c]) * n  # noqa: E731
+    pk = (z(32, 1), z(1568, 2), z(7237, 3))
+    out["vectors"].append({"id": "V5", "mode": "combiner", "deterministic": True,
+                           "inputs": "ss_x=0x11*32 ss_m=0x22*32 ss_h=0x33*32 pk_x=0x01*32 ct_x=0x04*32 pk_m=0x02*1568 ct_m=0x05*1568 pk_h=0x03*7237 ct_h=0x06*14421",
+                           "ss": P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), pk, z(32, 4), z(1568, 5), z(14421, 6)).hex()})
+    json.dump(out, open(os.path.join(d, "vectors.json"), "w"), indent=1)
+    print("wrote", len(out["vectors"]), "vectors to", d)
+
+
+def load_key(d, name):
+    j = json.load(open(os.path.join(d, name)))
+    return {"pk": tuple(bytes.fromhex(x) for x in j["pk"]), "sk": tuple(bytes.fromhex(x) for x in j["sk"])}
+
+
+def check_vectors(d):
+    v = json.load(open(os.path.join(d, "vectors.json")))
+    fails = 0
+    for x in v["vectors"]:
+        try:
+            if x["mode"] == "combiner":
+                z = lambda n, c: bytes([c]) * n  # noqa: E731
+                got = P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), (z(32, 1), z(1568, 2), z(7237, 3)),
+                                z(32, 4), z(1568, 5), z(14421, 6)).hex()
+                ok = got == x["ss"]
+            else:
+                r = open(os.path.join(d, x["file"]), "rb").read()
+                argon = tuple(x.get("argon", v["argon_test"]))
+                kw = {"argon": argon}
+                if "password" in x:
+                    kw["password"] = x["password"].encode()
+                if "recipient" in x:
+                    kw["key"] = load_key(d, x["recipient"])
+                _, ms = P.open_region(r, **kw)
+                ok = ms.hex() == x["ms"]
+                if x.get("deterministic"):
+                    r2, _ = P.seal_region(META, password=x["password"].encode(), argon=argon, rnd=det_rng(x["seed"].encode()))
+                    ok = ok and r2 == r
+            print("%-3s %-8s %s" % (x["id"], x["mode"], "PASS" if ok else "FAIL"))
+            fails += not ok
+        except Exception as e:  # noqa: BLE001
+            print("%-3s %-8s FAIL %s" % (x["id"], x["mode"], e))
+            fails += 1
+    return fails
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--write-vectors":
+        write_vectors(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--check-vectors":
+        sys.exit(1 if check_vectors(sys.argv[2]) else 0)
+    else:
+        unittest.main(verbosity=1)

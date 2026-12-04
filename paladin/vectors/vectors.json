@@ -1,0 +1,88 @@
+{
+ "format": "paladin-crypt-vectors/1",
+ "spec": "SPEC-FORMAT-v1 draft 0.3",
+ "argon_test": [
+  3,
+  65536
+ ],
+ "vectors": [
+  {
+   "id": "V1",
+   "mode": "P",
+   "deterministic": true,
+   "seed": "PC-V1",
+   "file": "v1-modeP.bin",
+   "password": "Paladin Crypt V1",
+   "salt": "a6c37350359d40fb8207b22d6d7684d92d0c38a551b05cd3efcdd60ad69880fb6016d6d9ecd7e30d15c6f05b743c63037fc0dae9876862b3ec48153ef8a76c93",
+   "k_pw": "b71c592ab2fcff6a56e3eb6410ac5a819f80001b607aaf9566e85141fa1407b71a6be768673d9c3e368deca22e61dbcd7266f4483cdd1816d87daea40aff58fb",
+   "header_keys": {
+    "k_aes": "c6bbd57e5929999e0311d7fcc71de1a28129489a80a215d5d11b069a254b1795",
+    "ctr0": "79d1f7af9608ec35bc1a5dff4540a1fa",
+    "k_xc": "a7fb6a10afa0c35ecda095daa521dfa466e34e24359bbcf204defc3c628f0c56",
+    "n_xc": "a23179b370076b0fea703b46a5afb6443bd889354d39bf96",
+    "k_mac": "c8074bdd18d49cfb5eacc633870ce45f8054cc3abdd62d33fe1c01c36018f9267d931aedcc58e3daa21bd870221369eb7fc186d1857822194e946feb0160e856"
+   },
+   "body_sha3_256": "236c2afd32b098ff799d37f916df3c4f400a11a02f310fd052938d5d986de752",
+   "ms": "f7e6dc5afbb6e7066b5fa5152272bfac6616ecea57520b4d7317277b9e216bca24b5a7e105d5ee8ad587b728aca030887c40e354c474af112e08e8649b31afba",
+   "data_keys": [
+    [
+     64,
+     "7050553feb8ba399a8045fed1fec090e2bdfca8d929f830afb2e1254318d67f780f415b512100b467babdbbc3b69a5d16aa525bbbb3e6c1b1c63d34fe4eccebd"
+    ],
+    [
+     65,
+     "a00766514fe1e18a66f7d88958637971de4db19851e642ac9ece9ab6a6a7c60cabcb70e9fab17d6c7aa115119ba01cd600099dcfac12a3185013a932b5816429"
+    ],
+    [
+     66,
+     "291c0fb169927435909fb72a87ee9c64cf6b3b98bda980ef511a28dd3b4223c6ffdf395ce492653d4971a9b84bd5eab948d7e1ee8f43e0c00007c035895d6ba7"
+    ],
+    [
+     67,
+     "8b5363f8686c496a0755d065dd97e4e3a12ef871f48a2a436fce2f84d80baf9f3cd62ac33c7c1c42384030072df99198ce9831dced90ef86076d5b1ccf9432d3fae9b287868275b359168919e4611814893b1ea47f0ccfde8b772aa7c3b18ca63f1a8561b966cc1e468e8a0547cd66fbb880a29b8871e32ddb44ca523d85b97a2feb2370aac19bbf8dc41ef37fff7f57"
+    ]
+   ],
+   "region_sha3_256": "da5b955cc4b390e22a549a39007da788f680de327b91103d732ef3dd34804b6b"
+  },
+  {
+   "id": "V2",
+   "mode": "P",
+   "deterministic": true,
+   "seed": "PC-V2",
+   "file": "v2-modeP-pim0.bin",
+   "password": "Paladin Crypt V2",
+   "pim": 0,
+   "argon": [
+    6,
+    425984
+   ],
+   "ms": "2455b9de98de0ed22d15f7e4651232002b2990d4f40cbae792db843b32fa0afd4c8e8761f912177173011bf93bdfd899bdd91ddeb23ec8bc2c7eadf6df7a0154",
+   "k_pw": "64b4bf375c9852e1d9990a2e5b843eb2cb186cc45f44bf9a113817592dea5b3e9f79380d734830e27955d1a7214bab60d59caf1c78fe8187b200e64a1e335dbe",
+   "region_sha3_256": "8000bb0a6bc405f191ca706ec2b0ca2adb43ff2f27196bb4f722de200f30c5f9"
+  },
+  {
+   "id": "V3",
+   "mode": "P+K",
+   "deterministic": false,
+   "file": "v3-modePK.bin",
+   "password": "Paladin Crypt V3",
+   "recipient": "recipient1.json",
+   "ms": "6b43885e74fe5631b0cf3c677a32fdbe3d0282a1b48ac4879accebba0e71b01410a04c3baecc47218f58e6169ffae0b89efd654f2a4bedb03f04f9ca7e08f645"
+  },
+  {
+   "id": "V4",
+   "mode": "K",
+   "deterministic": false,
+   "file": "v4-modeK.bin",
+   "recipient": "recipient1.json",
+   "ms": "f98713154513b7e291d373e0b0f99108578a0a3be22377d1ee2f52267ed40577008593f6cee971167f9b3a771dcf5e6f5376884f1d80685157a38efe25b6550f"
+  },
+  {
+   "id": "V5",
+   "mode": "combiner",
+   "deterministic": true,
+   "inputs": "ss_x=0x11*32 ss_m=0x22*32 ss_h=0x33*32 pk_x=0x01*32 ct_x=0x04*32 pk_m=0x02*1568 ct_m=0x05*1568 pk_h=0x03*7237 ct_h=0x06*14421",
+   "ss": "3cecafc97de32f73f395b9152018ee4bf965af9f93566ca05837e8f30f70d1e7b7feee41ad9145cc5e56dce673d23520984da2e2d2e55727b273bdcf8c962e92"
+  }
+ ]
+}
