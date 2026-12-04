@@ -36,6 +36,7 @@ int main(int argc, char **argv)
 	pc_privkey *k;
 	int r;
 
+	setvbuf(stdout, NULL, _IONBF, 0);
 	if (argc != 6) { printf("usage: %s dir v1_ms v1_region_sha3 v3_ms v4_ms\n", argv[0]); return 2; }
 	v1 = slurp(argv[1], "v1-modeP.bin", PC_REGION);
 	v3 = slurp(argv[1], "v3-modePK.bin", PC_REGION);
@@ -67,6 +68,16 @@ int main(int argc, char **argv)
 		r = pc_seal_region(region, &m, NULL, 0, NULL, 0, 0, rc, 2, NULL, ms);
 		CHECK(r == 0 && pc_open_region(region, NULL, 0, NULL, 0, 0, k2, &got, h) == 0 && !memcmp(h, ms, 64), "seal/open K");
 		free(k2);
+	}
+	{
+		pc_sigkey *sk = malloc(sizeof(*sk)), *sk2 = malloc(sizeof(*sk2));
+		CHECK(pc_sig_keygen(sk) == 0 && pc_sig_keygen(sk2) == 0, "signer keygen");
+		r = pc_seal_region_ex(region, &m, (const uint8_t *)"pw", 2, NULL, 3, 65536, NULL, 0, sk, NULL, ms);
+		CHECK(r == 0, "seal signed");
+		CHECK(pc_open_region_ex(region, (const uint8_t *)"pw", 2, NULL, 3, 65536, NULL, &sk->pk, &got, h) == 0 && !memcmp(h, ms, 64), "open signed");
+		CHECK(pc_open_region_ex(region, (const uint8_t *)"pw", 2, NULL, 3, 65536, NULL, &sk2->pk, &got, h) == PC_ERR_WRONG_SIGNER, "wrong signer refused");
+		CHECK(pc_open_region(region, (const uint8_t *)"pw", 2, NULL, 3, 65536, NULL, &got, h) == PC_ERR_NEED_SIGNER, "signer required");
+		free(sk); free(sk2);
 	}
 	free(v1); free(v3); free(v4); free(k);
 	printf("%s: %d failure(s)\n", failures ? "FAILED" : "OK", failures);

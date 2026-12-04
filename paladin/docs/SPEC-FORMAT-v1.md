@@ -1,4 +1,4 @@
-# Paladin Crypt Container Format -- spec v1 DRAFT 0.3 (2026-12-04)
+# Paladin Crypt Container Format -- spec v1 DRAFT 0.4 (2026-12-04)
 
 Product: Paladin Crypt (repo github.com/hazenoff/Paladin-Crypt). Windows only. "PQV1" stays as the on-disk magic.
 (The VeraCrypt name and look-alikes are barred: FV-VC-0002.)
@@ -131,6 +131,9 @@ a Paladin Crypt keypair volume.
 At the end of the keyslot table: signer fpr = SHA3-256(pk_mldsa || pk_slh) [32] || ML-DSA-87 sig [4,627] ||
 SLH-DSA-SHAKE-256s sig [29,792], both over "PQV1 sig" || body[0 .. start of block). The opener must be
 given the trusted signer public keys; both signatures must verify.
+
+Implementations: ML-DSA-87 = mldsa-native v2.1.0 (pure, empty context, hedged); SLH-DSA-SHAKE-256s =
+slhdsa-c (pure, empty context, 32-byte random addrnd). C core and reference interoperate both ways.
 
 ## 7. Size budget (TESTED, paladin/tests/test_ref.py)
 | Case | Bytes | Result |

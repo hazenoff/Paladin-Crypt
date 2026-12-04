@@ -1,10 +1,18 @@
 /* Paladin Crypt core -- test-only exports (Linux shared lib). Never linked into the product. */
 #include <stdio.h>
+#ifdef _WIN32
+#  include <windows.h>
+#  include <bcrypt.h>
+#endif
 #include "pc_core.h"
 #include "pc_sym.h"
 
 static int rng_urandom(void *ctx, uint8_t *out, size_t n)
 {
+#ifdef _WIN32
+	(void)ctx;
+	return BCryptGenRandom(NULL, out, (ULONG)n, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0 ? 0 : -1;
+#else
 	FILE *f = fopen("/dev/urandom", "rb");
 	size_t got;
 	(void)ctx;
@@ -12,6 +20,7 @@ static int rng_urandom(void *ctx, uint8_t *out, size_t n)
 	got = fread(out, 1, n, f);
 	fclose(f);
 	return got == n ? 0 : -1;
+#endif
 }
 
 /* deterministic stream identical to paladin/tests/test_ref.py det_rng: SHAKE256(seed || be64(call#)) */

@@ -5,13 +5,21 @@
 #include "third_party/monocypher/monocypher.h"
 
 /* ML-KEM-1024 (mlkem-native, namespace PC_mlkem) */
-int PC_mlkem_keypair(uint8_t *pk, uint8_t *sk);
-int PC_mlkem_enc(uint8_t *ct, uint8_t *ss, const uint8_t *pk);
-int PC_mlkem_dec(uint8_t *ss, const uint8_t *ct, const uint8_t *sk);
+#define MLK_CONFIG_FILE "pc_mlkem_config.h"
+#include "third_party/mlkem-native/mlkem_native.h"
 /* HQC-5 (reference, namespace PC_HQC5_) */
-int PC_HQC5_crypto_kem_keypair(unsigned char *pk, unsigned char *sk);
-int PC_HQC5_crypto_kem_enc(unsigned char *ct, unsigned char *ss, const unsigned char *pk);
-int PC_HQC5_crypto_kem_dec(unsigned char *ss, const unsigned char *ct, const unsigned char *sk);
+#include "third_party/hqc5/api.h"
+
+/* ML-DSA-87 (mldsa-native, namespace PC_mldsa): prototypes from the library's own header, never hand-written */
+#define MLD_CONFIG_FILE "pc_mldsa_config.h"
+#include "third_party/mldsa-native/mldsa_native.h"
+/* SLH-DSA (slhdsa-c) */
+#include "third_party/slhdsa-c/slh_dsa.h"
+
+/* library sizes must equal the format constants (compile-time) */
+typedef char sz_h[(CRYPTO_CIPHERTEXTBYTES == PC_H_CT && CRYPTO_PUBLICKEYBYTES == PC_H_PK && CRYPTO_SECRETKEYBYTES == PC_H_SK) ? 1 : -1];
+typedef char sz_m[(MLKEM_CIPHERTEXTBYTES(1024) == PC_M_CT && MLKEM_PUBLICKEYBYTES(1024) == PC_M_PK && MLKEM_SECRETKEYBYTES(1024) == PC_M_SK) ? 1 : -1];
+typedef char sz_d[(MLDSA_BYTES(87) == PC_D_SIG && MLDSA_PUBLICKEYBYTES(87) == PC_D_PK && MLDSA_SECRETKEYBYTES(87) == PC_D_SK) ? 1 : -1];
 
 static const uint8_t MAGIC[4] = { 'P', 'Q', 'V', '1' };
 #define FORMAT_VERSION 1
@@ -221,12 +229,83 @@ static int try_slots(uint8_t secret[64], const uint8_t *slots, int n, const pc_p
 	return r;
 }
 
+/* ---------------------------------------------------------------- header signatures */
+static int slh_rbg(uint8_t *x, size_t n) { return pc_random(x, n) ? -1 : 0; }
+
+int pc_sig_keygen(pc_sigkey *k)
+{
+	uint8_t probe;
+	if (PC_mldsa_keypair(k->pk.d, k->d)) return PC_ERR_KEM;
+	if (pc_random(&probe, 1)) return PC_ERR_KEM;                 /* slh_keygen ignores rbg failures */
+	if (slh_keygen(k->s, k->pk.s, slh_rbg, &slh_dsa_shake_256s)) return PC_ERR_KEM;
+	return PC_OK;
+}
+
+static void signer_fpr(uint8_t out[32], const pc_sigpub *p)
+{
+	pc_keccak c;
+	pc_kc_init(&c, PC_SHA3_256_RATE, 0x06);
+	pc_kc_absorb(&c, p->d, PC_D_PK);
+	pc_kc_absorb(&c, p->s, PC_S_PK);
+	pc_kc_finalize(&c);
+	pc_kc_squeeze(&c, out, 32);
+}
+
+/* message = "PQV1 sig" || body[0 .. o) */
+static uint8_t *sig_message(const uint8_t *b, size_t o, size_t *mlen)
+{
+	uint8_t *m = (uint8_t *)PC_ALLOC(8 + o);
+	if (!m) return NULL;
+	memcpy(m, "PQV1 sig", 8);
+	memcpy(m + 8, b, o);
+	*mlen = 8 + o;
+	return m;
+}
+
+static int sign_body(uint8_t *b, size_t o, const pc_sigkey *k)
+{
+	uint8_t addrnd[32];
+	size_t mlen, sl;
+	uint8_t *m = sig_message(b, o, &mlen);
+	int r = PC_ERR_KEM;
+	if (!m) return PC_ERR_NOMEM;
+	signer_fpr(b + o, &k->pk);
+	if (PC_mldsa_signature(b + o + 32, m, mlen, NULL, 0, k->d)) goto out;
+	if (pc_random(addrnd, 32)) goto out;                         /* hedged SLH-DSA, as liboqs */
+	sl = slh_sign(b + o + 32 + PC_D_SIG, m, mlen, NULL, 0, k->s, addrnd, &slh_dsa_shake_256s);
+	if (sl != PC_S_SIG) goto out;
+	r = PC_OK;
+out:
+	PC_WIPE(m, mlen);
+	PC_FREE(m);
+	return r;
+}
+
+static int verify_body(const uint8_t *b, size_t o, const pc_sigpub *p)
+{
+	uint8_t fpr[32];
+	size_t mlen;
+	uint8_t *m;
+	int r = PC_ERR_BAD_SIG;
+	if (!p) return PC_ERR_NEED_SIGNER;
+	signer_fpr(fpr, p);
+	if (pc_ct_neq(fpr, b + o, 32)) return PC_ERR_WRONG_SIGNER;
+	m = sig_message(b, o, &mlen);
+	if (!m) return PC_ERR_NOMEM;
+	if (PC_mldsa_verify(b + o + 32, m, mlen, NULL, 0, p->d) == 0 &&
+	    slh_verify(m, mlen, b + o + 32 + PC_D_SIG, PC_S_SIG, NULL, 0, p->s, &slh_dsa_shake_256s) != 0)
+		r = PC_OK;
+	PC_WIPE(m, mlen);
+	PC_FREE(m);
+	return r;
+}
+
 /* ---------------------------------------------------------------- body */
 static int body_pack(uint8_t *b, size_t size, const pc_meta *m, uint32_t flags, const uint8_t ms_field[64],
-                     const uint8_t *slots, int n)
+                     const uint8_t *slots, int n, const pc_sigkey *signer)
 {
-	if (flags & PC_F_SIGNED) return PC_ERR_UNSUPPORTED;
-	if (PC_FIXED + (size_t)n * PC_KEYSLOT > size) return PC_ERR_FIT;
+	size_t o = PC_FIXED + (size_t)n * PC_KEYSLOT;
+	if (o > size || ((flags & PC_F_SIGNED) && o + PC_SIGBLOCK > size)) return PC_ERR_FIT;
 	if (pc_random(b, size)) return PC_ERR_ARG;
 	memcpy(b, MAGIC, 4);
 	be16(b + 4, FORMAT_VERSION);
@@ -242,10 +321,10 @@ static int body_pack(uint8_t *b, size_t size, const pc_meta *m, uint32_t flags, 
 	be16(b + 128, (uint32_t)n);
 	be16(b + 130, 0);
 	if (n) memcpy(b + PC_FIXED, slots, (size_t)n * PC_KEYSLOT);
-	return PC_OK;
+	return (flags & PC_F_SIGNED) ? sign_body(b, o, signer) : PC_OK;
 }
 
-static int body_unpack(const uint8_t *b, pc_meta *m, uint32_t *nslots)
+static int body_unpack(const uint8_t *b, size_t size, pc_meta *m, uint32_t *nslots, const pc_sigpub *signer)
 {
 	int i;
 	if (memcmp(b, MAGIC, 4)) return PC_ERR_FORMAT;
@@ -260,7 +339,11 @@ static int body_unpack(const uint8_t *b, pc_meta *m, uint32_t *nslots)
 	for (i = 0; i < 4; i++) if (m->cascade[i] && layer_len(m->cascade[i]) < 0) return PC_ERR_UNKNOWN_ALG;
 	*nslots = rd16(b + 128);
 	if (*nslots > PC_MAX_KEYSLOTS) return PC_ERR_FORMAT;
-	if (m->flags & PC_F_SIGNED) return PC_ERR_UNSUPPORTED;
+	if (m->flags & PC_F_SIGNED) {
+		size_t o = PC_FIXED + (size_t)*nslots * PC_KEYSLOT;
+		if (o + PC_SIGBLOCK > size) return PC_ERR_FORMAT;
+		return verify_body(b, o, signer);
+	}
 	return PC_OK;
 }
 
@@ -271,12 +354,23 @@ int pc_seal_region(uint8_t region[PC_REGION], const pc_meta *meta,
                    const pc_pubkey *recipients, int nrecipients,
                    const uint8_t *ms_in, uint8_t ms_out[PC_MS])
 {
+	return pc_seal_region_ex(region, meta, password, pwlen, keyfile_hash, t_cost, m_cost_kib, recipients, nrecipients,
+	                         NULL, ms_in, ms_out);
+}
+
+int pc_seal_region_ex(uint8_t region[PC_REGION], const pc_meta *meta,
+                      const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
+                      uint32_t t_cost, uint32_t m_cost_kib, const pc_pubkey *recipients, int nrecipients,
+                      const pc_sigkey *signer, const uint8_t *ms_in, uint8_t ms_out[PC_MS])
+{
 	uint8_t ms[64], kp[64], hk[64], zero[64];
 	uint8_t *slots = NULL, *salt = region;
 	hdr_keys k;
 	uint32_t flags = meta->flags;
 	int i, r;
 
+	if (signer) flags |= PC_F_SIGNED;
+	else flags &= ~PC_F_SIGNED;
 	if (nrecipients < 0 || nrecipients > PC_MAX_KEYSLOTS || (nrecipients && !recipients)) return PC_ERR_ARG;
 	memset(zero, 0, sizeof(zero));
 	if (ms_in) memcpy(ms, ms_in, 64);                 /* order of RNG draws matches pcref.seal_region */
@@ -295,7 +389,7 @@ int pc_seal_region(uint8_t region[PC_REGION], const pc_meta *meta,
 			for (i = 0; i < nrecipients; i++)
 				if ((r = make_slot(slots + (size_t)i * PC_KEYSLOT, &recipients[i], ms, LBL("PQV1 wrapPK"), kp, 64))) goto out;
 		}
-		r = body_pack(region + PC_SALT, PC_BODY, meta, flags, nrecipients ? zero : ms, slots, nrecipients);
+		r = body_pack(region + PC_SALT, PC_BODY, meta, flags, nrecipients ? zero : ms, slots, nrecipients, signer);
 		if (r) goto out;
 		header_keys(&k, kp, salt);
 		header_crypt(&k, region + PC_SALT, PC_BODY);
@@ -313,7 +407,7 @@ int pc_seal_region(uint8_t region[PC_REGION], const pc_meta *meta,
 			if ((r = make_slot(slots + (size_t)i * PC_KEYSLOT, &recipients[i], hk, LBL("PQV1 wrapK"), NULL, 0))) goto out;
 		be16(region + PC_SALT, (uint32_t)nrecipients);
 		memcpy(region + PC_SALT + 2, slots, (size_t)nrecipients * PC_KEYSLOT);
-		r = body_pack(region + PC_SALT + table, body, meta, flags, ms, NULL, 0);
+		r = body_pack(region + PC_SALT + table, body, meta, flags, ms, NULL, 0, signer);
 		if (r) goto out;
 		header_keys(&k, hk, salt);
 		header_crypt(&k, region + PC_SALT + table, body);
@@ -332,6 +426,14 @@ int pc_open_region(const uint8_t region[PC_REGION],
                    const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
                    uint32_t t_cost, uint32_t m_cost_kib, const pc_privkey *key,
                    pc_meta *meta_out, uint8_t ms_out[PC_MS])
+{
+	return pc_open_region_ex(region, password, pwlen, keyfile_hash, t_cost, m_cost_kib, key, NULL, meta_out, ms_out);
+}
+
+int pc_open_region_ex(const uint8_t region[PC_REGION],
+                      const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
+                      uint32_t t_cost, uint32_t m_cost_kib, const pc_privkey *key, const pc_sigpub *signer,
+                      pc_meta *meta_out, uint8_t ms_out[PC_MS])
 {
 	uint8_t kp[64], hk[64], tag[PC_TAG];
 	uint8_t *body = NULL;
@@ -354,7 +456,7 @@ int pc_open_region(const uint8_t region[PC_REGION],
 		if (pc_ct_neq(tag, region + PC_REGION - PC_TAG, PC_TAG)) goto out;
 		memcpy(body, region + PC_SALT, PC_BODY);
 		header_decrypt(&k, body, PC_BODY);
-		if ((r = body_unpack(body, meta_out, &n))) goto out;
+		if ((r = body_unpack(body, PC_BODY, meta_out, &n, signer))) goto out;
 		if (meta_out->flags & PC_F_KEYSLOTS) {
 			r = PC_ERR_NEED_KEY;
 			if (!key) goto out;
@@ -378,7 +480,7 @@ int pc_open_region(const uint8_t region[PC_REGION],
 		if (pc_ct_neq(tag, region + PC_REGION - PC_TAG, PC_TAG)) goto out;
 		memcpy(body, region + boff, blen);
 		header_decrypt(&k, body, blen);
-		if ((r = body_unpack(body, meta_out, &n))) goto out;
+		if ((r = body_unpack(body, blen, meta_out, &n, signer))) goto out;
 		r = PC_ERR_FORMAT;
 		if (!(meta_out->flags & PC_F_KEYPAIR_ONLY)) goto out;
 		memcpy(ms_out, body + 64, 64);
@@ -403,12 +505,15 @@ const char *pc_strerror(int e)
 	case PC_ERR_UNKNOWN_ALG: return "unknown cipher layer";
 	case PC_ERR_NEED_KEY: return "this volume also needs a private key";
 	case PC_ERR_NO_SLOT: return "no keyslot opens with this key";
-	case PC_ERR_UNSUPPORTED: return "signed headers are not supported by this build yet";
+	case PC_ERR_UNSUPPORTED: return "not supported by this build";
 	case PC_ERR_NOMEM: return "out of memory";
 	case PC_ERR_KDF: return "key derivation failed";
 	case PC_ERR_KEM: return "key encapsulation failed";
 	case PC_ERR_FIT: return "keyslots do not fit in the header";
 	case PC_ERR_HIDDEN_NEEDS_PW: return "hidden volumes need a password";
+	case PC_ERR_NEED_SIGNER: return "volume is signed: trusted signer public keys required";
+	case PC_ERR_WRONG_SIGNER: return "volume is signed by a different key";
+	case PC_ERR_BAD_SIG: return "header signature invalid";
 	default: return "unknown error";
 	}
 }

@@ -1,0 +1,89 @@
+# Paladin Crypt CI -- proves each push on real Windows (phase 2.0 / 2.3) and re-runs the Linux suites.
+# Runner facts: windows-2022 images ship Visual Studio 2022 Enterprise and the WDK (runner-images release
+# notes). NASM/YASM come from Chocolatey. First run is diagnostic: read the logs before trusting green.
+name: paladin-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-tests:
+    name: Linux - reference, vectors, C core (ASan/UBSan)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build liboqs 0.16.0 (test oracle only)
+        run: |
+          git clone -q --depth 1 -b 0.16.0 https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs
+          cmake -S /tmp/liboqs -B /tmp/liboqs/b -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON -DCMAKE_INSTALL_PREFIX=/tmp/oqs \
+            -DOQS_MINIMAL_BUILD="KEM_ml_kem_1024;KEM_hqc_5;SIG_ml_dsa_87;SIG_slh_dsa_pure_shake_256s"
+          ninja -C /tmp/liboqs/b install
+      - name: Python deps
+        run: pip install pycryptodome argon2-cffi cryptography
+      - name: Reference tests + golden vectors
+        env: { PC_LIBOQS: /tmp/oqs/lib/liboqs.so }
+        run: |
+          python3 -I paladin/tests/test_ref.py
+          python3 -I paladin/tests/test_ref.py --check-vectors paladin/vectors
+      - name: C core tests
+        env: { PC_LIBOQS: /tmp/oqs/lib/liboqs.so, PC_SLOW: "1" }
+        run: |
+          make -C paladin/core -j4
+          PC_CORE=paladin/core/build/libpccore.so python3 -I paladin/tests/test_core.py
+      - name: C vectors under ASan + UBSan
+        run: |
+          make -C paladin/core OUT=build-asan CC="gcc -fsanitize=address,undefined -fno-omit-frame-pointer" -j4
+          A=$(python3 -I -c "import json;v={x['id']:x for x in json.load(open('paladin/vectors/vectors.json'))['vectors']};print(v['V1']['ms'],v['V1']['region_sha3_256'],v['V3']['ms'],v['V4']['ms'])")
+          UBSAN_OPTIONS=halt_on_error=1 paladin/core/build-asan/test_vectors paladin/vectors $A
+
+  windows-core:
+    name: Windows - C core vectors (MSVC x64)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure + build (MSVC)
+        run: |
+          cmake -S paladin/core -B build -A x64
+          cmake --build build --config Release -j 4
+      - name: Run vectors
+        shell: pwsh
+        run: |
+          $v = (Get-Content paladin/vectors/vectors.json -Raw | ConvertFrom-Json).vectors
+          $id = @{}; foreach ($x in $v) { $id[$x.id] = $x }
+          & build/Release/pc_test_vectors.exe paladin/vectors $id['V1'].ms $id['V1'].region_sha3_256 $id['V3'].ms $id['V4'].ms
+          if ($LASTEXITCODE -ne 0) { throw "pc_test_vectors failed ($LASTEXITCODE)" }
+
+  windows-veracrypt:
+    name: Windows - fork builds (Release x64 + driver)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemblers
+        run: choco install nasm yasm -y --no-progress
+      - name: Put NASM/YASM on PATH
+        shell: pwsh
+        run: |
+          "C:\Program Files\NASM" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          Get-ChildItem "C:\ProgramData\chocolatey\lib\yasm" -Recurse -Filter yasm*.exe | Select-Object -First 1 |
+            ForEach-Object { Copy-Item $_.FullName "C:\Program Files\NASM\yasm.exe" }
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build solution Release|x64
+        run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=x64
+      - name: Build driver Release|x64
+        run: msbuild src\Driver\Driver.vcxproj /m /p:Configuration=Release /p:Platform=x64
+      - name: Collect unsigned binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paladin-crypt-unsigned-x64
+          path: |
+            src/Release/Setup Files/*.exe
+            src/Release/Setup Files/*.sys
+          if-no-files-found: warn

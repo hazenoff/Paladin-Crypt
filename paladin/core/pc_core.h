@@ -28,6 +28,12 @@
 #define PC_H_PK 7237
 #define PC_H_SK 7333
 #define PC_H_CT 14421
+#define PC_D_PK 2592
+#define PC_D_SK 4896
+#define PC_D_SIG 4627
+#define PC_S_PK 64
+#define PC_S_SK 128
+#define PC_S_SIG 29792
 
 enum {
 	PC_OK = 0,
@@ -43,7 +49,10 @@ enum {
 	PC_ERR_KDF = -10,
 	PC_ERR_KEM = -11,
 	PC_ERR_FIT = -12,         /* keyslots/signature do not fit */
-	PC_ERR_HIDDEN_NEEDS_PW = -13
+	PC_ERR_HIDDEN_NEEDS_PW = -13,
+	PC_ERR_NEED_SIGNER = -14, /* signed header: trusted signer public keys required */
+	PC_ERR_WRONG_SIGNER = -15,/* signed by a different key */
+	PC_ERR_BAD_SIG = -16      /* a signature does not verify */
 };
 
 typedef struct {
@@ -57,6 +66,9 @@ typedef struct {
 
 typedef struct { uint8_t x[PC_X_PK]; uint8_t m[PC_M_PK]; uint8_t h[PC_H_PK]; } pc_pubkey;
 typedef struct { pc_pubkey pk; uint8_t x[PC_X_SK]; uint8_t m[PC_M_SK]; uint8_t h[PC_H_SK]; } pc_privkey;
+/* header signer: ML-DSA-87 + SLH-DSA-SHAKE-256s (both must verify) */
+typedef struct { uint8_t d[PC_D_PK]; uint8_t s[PC_S_PK]; } pc_sigpub;
+typedef struct { pc_sigpub pk; uint8_t d[PC_D_SK]; uint8_t s[PC_S_SK]; } pc_sigkey;
 
 /* RNG used for salts, MS, body fill, KEM randomness. Must be a CSPRNG in production (VeraCrypt RandgetBytes). */
 typedef int (*pc_rng_fn)(void *ctx, uint8_t *out, size_t n);
@@ -67,6 +79,7 @@ int  pc_random(uint8_t *out, size_t n);
 void pc_argon2_params(int pim, uint32_t *t_cost, uint32_t *m_cost_kib);
 
 int pc_keygen(pc_privkey *k);
+int pc_sig_keygen(pc_sigkey *k);
 
 /* Seal a header region. password/keyfile_hash may be NULL/0 (then recipients required: mode K).
  * ms_in NULL -> random MS. ms_out receives MS. */
@@ -80,6 +93,16 @@ int pc_open_region(const uint8_t region[PC_REGION],
                    const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
                    uint32_t t_cost, uint32_t m_cost_kib, const pc_privkey *key,
                    pc_meta *meta_out, uint8_t ms_out[PC_MS]);
+
+/* as above, with an optional header signer (seal) / trusted signer (open). NULL = unsigned. */
+int pc_seal_region_ex(uint8_t region[PC_REGION], const pc_meta *meta,
+                      const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
+                      uint32_t t_cost, uint32_t m_cost_kib, const pc_pubkey *recipients, int nrecipients,
+                      const pc_sigkey *signer, const uint8_t *ms_in, uint8_t ms_out[PC_MS]);
+int pc_open_region_ex(const uint8_t region[PC_REGION],
+                      const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
+                      uint32_t t_cost, uint32_t m_cost_kib, const pc_privkey *key, const pc_sigpub *signer,
+                      pc_meta *meta_out, uint8_t ms_out[PC_MS]);
 
 /* concatenated data keys for the non-zero layers of cascade; returns bytes written or <0 */
 int pc_data_keys(const uint8_t ms[PC_MS], const uint8_t cascade[4], uint8_t *out, size_t outcap);

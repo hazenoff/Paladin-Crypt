@@ -38,6 +38,27 @@ class Priv(C.Structure):
     _fields_ = [("pk", Pub), ("x", C.c_uint8 * 32), ("m", C.c_uint8 * 3168), ("h", C.c_uint8 * 7333)]
 
 
+class SigPub(C.Structure):
+    _fields_ = [("d", C.c_uint8 * 2592), ("s", C.c_uint8 * 64)]
+
+
+class SigKey(C.Structure):
+    _fields_ = [("pk", SigPub), ("d", C.c_uint8 * 4896), ("s", C.c_uint8 * 128)]
+
+
+def sigkey_from(sg):
+    (d_pk, d_sk), (s_pk, s_sk) = sg
+    k = SigKey()
+    C.memmove(k.pk.d, d_pk, 2592); C.memmove(k.pk.s, s_pk, 64); C.memmove(k.d, d_sk, 4896); C.memmove(k.s, s_sk, 128)
+    return k
+
+
+def sigpub_from(sg):
+    p = SigPub()
+    C.memmove(p.d, sg[0][0], 2592); C.memmove(p.s, sg[1][0], 64)
+    return p
+
+
 def buf(n):
     return C.create_string_buffer(n)
 
@@ -66,19 +87,21 @@ def key_from_priv(k):
     return {"pk": (bytes(k.pk.x), bytes(k.pk.m), bytes(k.pk.h)), "sk": (bytes(k.x), bytes(k.m), bytes(k.h))}
 
 
-def c_seal(meta, password=b"", kf=None, argon=FAST, recipients=(), ms=None):
+def c_seal(meta, password=b"", kf=None, argon=FAST, recipients=(), ms=None, signer=None):
     region, ms_out = buf(P.REGION), buf(64)
     arr = (Pub * max(1, len(recipients)))(*[pub_from(r) for r in recipients]) if recipients else None
-    r = L.pc_seal_region(region, C.byref(to_meta(meta)), password, C.c_size_t(len(password)), kf,
-                         C.c_uint32(argon[0]), C.c_uint32(argon[1]), arr, len(recipients), ms, ms_out)
+    sk = C.byref(signer) if signer is not None else None
+    r = L.pc_seal_region_ex(region, C.byref(to_meta(meta)), password, C.c_size_t(len(password)), kf,
+                            C.c_uint32(argon[0]), C.c_uint32(argon[1]), arr, len(recipients), sk, ms, ms_out)
     return r, region.raw, ms_out.raw
 
 
-def c_open(region, password=b"", kf=None, argon=FAST, key=None):
+def c_open(region, password=b"", kf=None, argon=FAST, key=None, signer=None):
     m, ms = Meta(), buf(64)
     k = C.byref(priv_from(key)) if key else None
-    r = L.pc_open_region(region, password, C.c_size_t(len(password)), kf, C.c_uint32(argon[0]), C.c_uint32(argon[1]),
-                         k, C.byref(m), ms)
+    sp = C.byref(signer) if signer is not None else None
+    r = L.pc_open_region_ex(region, password, C.c_size_t(len(password)), kf, C.c_uint32(argon[0]), C.c_uint32(argon[1]),
+                            k, sp, C.byref(m), ms)
     return r, m, ms.raw
 
 
@@ -244,6 +267,54 @@ class Interop(unittest.TestCase):
         self.assertEqual(m.data_offset, (8 << 20) - 2 * P.REGION - (1 << 20))
 
 
+class Signed(unittest.TestCase):
+    def setUp(self):
+        L.pc_t_rng_urandom()
+
+    def test_python_signed_c_verifies(self):
+        sg = TR.signer()
+        for case in (dict(password=b"pw"), dict(password=b"pw", recipients=[TR.key(1)["pk"]]), dict(recipients=[TR.key(1)["pk"]])):
+            r, ms = P.seal_region(TR.META, argon=FAST, signer=sg, **case)
+            rc, m, got = c_open(r, case.get("password", b""), key=TR.key(1) if "recipients" in case else None, signer=sigpub_from(sg))
+            self.assertEqual((rc, got), (0, ms), case)
+            self.assertTrue(m.flags & P.F_SIGNED)
+
+    def test_c_signed_python_verifies(self):
+        sg = TR.signer()
+        for case in (dict(password=b"pw"), dict(password=b"pw", recipients=[TR.key(2)["pk"]]), dict(recipients=[TR.key(2)["pk"]])):
+            rc, r, ms = c_seal(TR.META, signer=sigkey_from(sg), **case)
+            self.assertEqual(rc, 0, case)
+            kw = {"argon": FAST, "signer_pk": TR.signer_pk(sg)}
+            if "password" in case: kw["password"] = case["password"]
+            if "recipients" in case: kw["key"] = TR.key(2)
+            self.assertEqual(P.open_region(r, **kw)[1], ms, case)
+            rc, _, got = c_open(r, case.get("password", b""), key=TR.key(2) if "recipients" in case else None, signer=sigpub_from(sg))
+            self.assertEqual((rc, got), (0, ms))
+
+    def test_c_keygen_signer(self):
+        k = SigKey()
+        self.assertEqual(L.pc_sig_keygen(C.byref(k)), 0)
+        rc, r, ms = c_seal(TR.META, b"pw", signer=k)
+        self.assertEqual(rc, 0)
+        sg = ((bytes(k.pk.d), bytes(k.d)), (bytes(k.pk.s), bytes(k.s)))
+        self.assertEqual(P.open_region(r, password=b"pw", argon=FAST, signer_pk=TR.signer_pk(sg))[1], ms)
+
+    def test_wrong_signer_and_bad_sig(self):
+        sg = TR.signer()
+        r, _ = P.seal_region(TR.META, password=b"pw", argon=FAST, signer=sg)
+        other = (P.oqs.sig_keypair("ml_dsa_87"), P.oqs.sig_keypair("slh_dsa_pure_shake_256s"))
+        self.assertEqual(c_open(r, b"pw", signer=sigpub_from(other))[0], -15)
+        for off in (P.FIXED + 32 + 100, P.FIXED + 32 + 4627 + 500):     # inside ML-DSA, inside SLH-DSA
+            r2 = TR.reseal_body(r, b"pw", lambda b, o=off: b.__setitem__(o, b[o] ^ 1))
+            self.assertEqual(c_open(r2, b"pw", signer=sigpub_from(sg))[0], -16, off)
+        r3 = TR.reseal_body(r, b"pw", lambda b: b.__setitem__(90, b[90] ^ 1))   # signed field (MS) changed
+        self.assertEqual(c_open(r3, b"pw", signer=sigpub_from(sg))[0], -16)
+
+    def test_fit(self):
+        k = sigkey_from(TR.signer())
+        self.assertEqual(c_seal(TR.META, b"pw", recipients=[TR.key(1)["pk"], TR.key(2)["pk"]], signer=k)[0], -12)
+
+
 class Negative(unittest.TestCase):
     def setUp(self):
         L.pc_t_rng_urandom()
@@ -275,9 +346,9 @@ class Negative(unittest.TestCase):
                           (lambda b: b.__setitem__(50, 1), -3), (lambda b: b.__setitem__(0, 0), -3)):
             self.assertEqual(c_open(TR.reseal_body(rp, b"pw", mut), b"pw")[0], code)
 
-    def test_signed_header_refused_cleanly(self):
+    def test_signed_header_needs_signer(self):
         r, _ = P.seal_region(TR.META, password=b"pw", argon=FAST, signer=TR.signer())
-        self.assertEqual(c_open(r, b"pw")[0], -8)
+        self.assertEqual(c_open(r, b"pw")[0], -14)
 
     def test_limits(self):
         ks = [TR.key(i)["pk"] for i in (1, 2, 3, 4)]

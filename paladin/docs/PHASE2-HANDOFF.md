@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-04)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-04, updated for 0.2.0 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -12,8 +12,6 @@
 
 Not done in phase 1 (and why)
 - Rebrand applied: needs the Windows compiler to prove each category (regex classification; see report).
-- Signed headers in C: reference implements them; C returns PC_ERR_UNSUPPORTED. Needs ML-DSA-87 +
-  SLH-DSA vendored (mldsa-native / sphincs ref) -- phase 2.4.
 - Threefish-1024 / XChaCha20 data layers: ids reserved, keys derived; ciphers not implemented. L4 off.
 - Keyfile pool: callers pass a 64-byte keyfile hash; VeraCrypt's pool algorithm not yet wired.
 
@@ -31,6 +29,17 @@ in kernel (Ntvol.c -> ReadVolumeHeader). Paladin Crypt changes this for PQV1 vol
    mode and sends the hidden data range to the driver (VeraCrypt sends the hidden password today).
 Risk to review: key material crosses the user/kernel boundary once per mount (VeraCrypt already holds
 the password in user mode). Lock the buffer (VirtualLock) and wipe on every path.
+
+## 0.2.0 Bastion progress (container + CI definition)
+| Step | Status |
+|---|---|
+| 2.0 stock Windows build | CI job `windows-veracrypt` written; UNRUN until main is pushed |
+| 2.3 core on Windows | CMakeLists.txt (MSVC/MinGW); MinGW cross-build links; CI job `windows-core` runs the vectors on MSVC -- UNRUN |
+| 2.4 signed headers in C | DONE: ML-DSA-87 (mldsa-native v2.1.0) + SLH-DSA-SHAKE-256s (slhdsa-c); 5 new interop tests + 5 native checks |
+| 2.4 Threefish/XChaCha20 layers | open |
+Lesson (recorded): a hand-written ML-DSA prototype (guessed siglen argument) segfaulted in the first signed
+test. Fixed by including each library's own header plus compile-time size asserts; never hand-declare
+third-party prototypes again.
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
