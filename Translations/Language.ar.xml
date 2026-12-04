@@ -11,7 +11,7 @@
     <entry lang="ar" key="IDC_BROWSE">‮ت&amp;صفح…</entry>
     <entry lang="ar" key="IDC_DESKTOP_ICON">‮أضف أيقونة ڤيراكربت إلى &amp;سطح المكتب</entry>
     <entry lang="ar" key="IDC_DONATE">تبرع الآن...</entry>
-    <entry lang="ar" key="IDC_FILE_TYPE">‮اربط ا&amp;متداد الاسم .hc بڤيراكربت</entry>
+    <entry lang="ar" key="IDC_FILE_TYPE">‮اربط ا&amp;متداد الاسم .pcvol بڤيراكربت</entry>
     <entry lang="ar" key="IDC_OPEN_CONTAINING_FOLDER">‮افتح الموضع ال&amp;وجهة عند الانتهاء</entry>
     <entry lang="ar" key="IDC_PROG_GROUP">‮أضف ڤيراكربت إلى &amp;قائمة ابدأ</entry>
     <entry lang="ar" key="IDC_SYSTEM_RESTORE">‮أنشئ &amp;نقطة استرجاع للنظام</entry>
@@ -185,13 +185,13 @@
     <entry lang="ar" key="IDC_VOLUME_PROPERTIES">‮خ&amp;صائص المجلد…</entry>
     <entry lang="ar" key="IDC_VOLUME_TOOLS">‮أ&amp;دوات المجلد…</entry>
     <entry lang="ar" key="IDC_WIPE_CACHE">‮ا&amp;مح المخبئية</entry>
-    <entry lang="ar" key="IDD_DEFAULT_MOUNT_PARAMETERS">VeraCrypt - حمل معطيات</entry>
-    <entry lang="ar" key="IDD_FAVORITE_VOLUMES">VeraCrypt - أقراص مفضلة</entry>
+    <entry lang="ar" key="IDD_DEFAULT_MOUNT_PARAMETERS">Paladin Crypt - حمل معطيات</entry>
+    <entry lang="ar" key="IDD_FAVORITE_VOLUMES">Paladin Crypt - أقراص مفضلة</entry>
     <entry lang="ar" key="IDD_HOTKEYS_DLG">‮ڤيراكربت - أزرار الاختصار العامة للنظام</entry>
     <entry lang="ar" key="IDD_MOUNT_DLG">‮ڤيراكربت</entry>
     <entry lang="ar" key="IDD_PASSWORDCHANGE_DLG">‮غيّر كلمة السر أو ملفات المفاتيح</entry>
     <entry lang="ar" key="IDD_PASSWORD_DLG">‮أدخل كلمة سر مجلد ڤيراكربت</entry>
-    <entry lang="ar" key="IDD_PERFORMANCE_SETTINGS">VeraCrypt - خيارات المحركات والأداء</entry>
+    <entry lang="ar" key="IDD_PERFORMANCE_SETTINGS">Paladin Crypt - خيارات المحركات والأداء</entry>
     <entry lang="ar" key="IDD_PREFERENCES_DLG">‮ڤيراكربت - التفضيلات</entry>
     <entry lang="ar" key="IDD_SYSENC_SETTINGS">‮ڤيراكربت - تضبيطات تعمية النظام</entry>
     <entry lang="ar" key="IDD_TOKEN_PREFERENCES">‮ڤيراكربت - تفضيلات أمارات الأمان</entry>
@@ -341,7 +341,7 @@
     <entry lang="ar" key="IDD_LANGUAGE">‮ڤيراكربت - اللغة</entry>
     <entry lang="ar" key="IDD_MOUNT_OPTIONS">‮ڤيراكربت - خيارات الوصل</entry>
     <entry lang="ar" key="IDD_NEW_TOKEN_KEYFILE">‮خصائص ملفات مفاتيح أمارة الأمان الجديدة</entry>
-    <entry lang="ar" key="IDD_RANDOM_POOL_ENRICHMENT">VeraCrypt - تغذية المساحة العشوائية</entry>
+    <entry lang="ar" key="IDD_RANDOM_POOL_ENRICHMENT">Paladin Crypt - تغذية المساحة العشوائية</entry>
     <entry lang="ar" key="IDD_RAWDEVICES_DLG">‮اختر قسما أو نبيطة</entry>
     <entry lang="ar" key="IDD_STATIC_MODELESS_WAIT_DLG">فيرا كربت</entry>
     <entry lang="ar" key="IDD_TOKEN_KEYFILES">‮ملفات مفاتيح أمارات الأمان</entry>
@@ -446,7 +446,7 @@
     <entry lang="ar" key="DISK_FREE_TB">‮المساحة الشاغرة على السواقة ‪%s‬ هي ‪%.2f‬ ت.بايت.</entry>
     <entry lang="ar" key="DISK_FREE_PB">‮المساحة الشاغرة على السواقة ‪%s‬ هي ‪%.2f‬ ب.بايت.</entry>
     <entry lang="ar" key="DRIVELETTERS">‮تعذَّر جلب أحرف السواقات المتوفرة.</entry>
-    <entry lang="ar" key="DRIVER_NOT_FOUND">‮عطل: تعذّر إيجاد مشغل ڤيراكربت. ‮ ‮انسخ الملفات ‪'veracrypt.sys'‬ و ‪'veracrypt-x64'‬ إلى الدليل الذي فيه ملف تطبيق ڤيراكربت ‪'VeraCrypt.exe'‬.</entry>
+    <entry lang="ar" key="DRIVER_NOT_FOUND">‮عطل: تعذّر إيجاد مشغل ڤيراكربت. ‮ ‮انسخ الملفات ‪'paladincrypt.sys'‬ و ‪'veracrypt-x64'‬ إلى الدليل الذي فيه ملف تطبيق ڤيراكربت ‪'PaladinCrypt.exe'‬.</entry>
     <entry lang="ar" key="DRIVER_VERSION">خطأ: نسخة فيراكربت قيد التشغيل غير متوافقة\n\n إذا كنت تشغل فيرا كربت في وضع التنقل (من دون تثبيت) وكانت هناك نسخة أخرى مثبتة على الجهاز فلابد من إزالتها أولا أو ترقيتها بواسطة مثبت البرنامج .لإزالة البرنامج في ويندوز فيستا وما فوق: اختر قائمة البدء ثم كمبيوتر ثم تغيير أو إزالة برنامج ثم فيرا كربت ثم إزالة. لويندوز إكس بي من لوحة التحكم ثم إزالة أو إضافة برامج ثم فيرا كربت ثم إزالة. وهكذا لو شغلت نسخة من البرنامج بوضع التنقل وكانت هناك نسخة أخرى متنقلة قيد التشغيل فلابد من إعادة تشغيل النظام وتشغيل النسخة الأحدث فقط</entry>
     <entry lang="ar" key="ERR_CIPHER_INIT_FAILURE">‮عُطل: فشل استبداء الشفرة.</entry>
     <entry lang="ar" key="ERR_CIPHER_INIT_WEAK_KEY">‮عُطل: اكتُشِف مفتاح ضعيف أو محتمل الضعف. سيُغفل المفتاح. من فضلك حاول مجددا.</entry>
@@ -570,8 +570,8 @@
     <entry lang="ar" key="MOUNTED_NO_PKCS5_PRF_CHANGE">‮لا يمكن تغيير خوارزمية اشتقاق مفتاح ترويسة المجلد و هو موصول. افصل المجلد أولًا.</entry>
     <entry lang="ar" key="MOUNT_BUTTON">‮&amp;أوصل</entry>
     <entry lang="ar" key="NEW_VERSION_REQUIRED">‮مطلوب إصدارة أحدث من ڤيراكربت لوصل هذا المجلد.</entry>
-    <entry lang="ar" key="VOL_CREATION_WIZARD_NOT_FOUND">‮عُطل: تعذَّر إيجاد مساعد إنشاء المجلدات. ‮ ‮من فضلك تحقق من وجود الملف '‪VeraCrypt Format.exe‬' في ذات دليل الذي شُغَّل منه ‪VeraCrypt.exe‬. إن لم يكن موجودا فأعد تنصيب ڤيراكربت أو ابحث عن '‪VeraCrypt Format.exe‬' في ملفاتك و شغله.</entry>
-    <entry lang="ar" key="VOL_EXPANDER_NOT_FOUND">خطأ: لا يوجد ما يكبر حجم القرص.\n\nيرجى التأكد من أن الملف 'VeraCryptExpander.exe' موجود في المجلد الذي شغل منه'VeraCrypt.exe' . إذا لم يكن كذلك فيرجى إعادة تثبيت فيراكربت, أو تحديد مكان 'VeraCryptExpander.exe' على القرص وتشغيله.</entry>
+    <entry lang="ar" key="VOL_CREATION_WIZARD_NOT_FOUND">‮عُطل: تعذَّر إيجاد مساعد إنشاء المجلدات. ‮ ‮من فضلك تحقق من وجود الملف '‪PaladinCrypt Format.exe‬' في ذات دليل الذي شُغَّل منه ‪PaladinCrypt.exe‬. إن لم يكن موجودا فأعد تنصيب ڤيراكربت أو ابحث عن '‪PaladinCrypt Format.exe‬' في ملفاتك و شغله.</entry>
+    <entry lang="ar" key="VOL_EXPANDER_NOT_FOUND">خطأ: لا يوجد ما يكبر حجم القرص.\n\nيرجى التأكد من أن الملف 'PaladinCryptExpander.exe' موجود في المجلد الذي شغل منه'PaladinCrypt.exe' . إذا لم يكن كذلك فيرجى إعادة تثبيت فيراكربت, أو تحديد مكان 'PaladinCryptExpander.exe' على القرص وتشغيله.</entry>
     <entry lang="ar" key="NEXT">‮ال&amp;لاحق&gt;</entry>
     <entry lang="ar" key="FINALIZE">‮ا&amp;نهِ</entry>
     <entry lang="ar" key="INSTALL">‮&amp;نصِّب</entry>
@@ -829,7 +829,7 @@
     <entry lang="ar" key="SETUP_MODE_INFO">‮اختر أحد الأطوار. إن لم تعرف أيها تختار فدعه على الخيار المبدئي.</entry>
     <entry lang="ar" key="SETUP_MODE_HELP_INSTALL">اختر هذا الخيار إذا كنت ترغب في تثبيت فيرا كربت على النظام.</entry>
     <entry lang="ar" key="SETUP_MODE_HELP_UPGRADE">ملاحظة: يمكنك الترقية من دون فك التشفير حتى لو كان جزء/قرص النظام يحوي نظام تشغيل مخفي.</entry>
-    <entry lang="ar" key="SETUP_MODE_HELP_EXTRACT">إذا اخترت هذا الخيار, كل الملفات داخل الحزمة سوف تصدر ولكن من دون تثبيت شيء منها على النظام. لا تقم بهذا الخيار إذا كنت ترغب في تشفير جزء أو قرص النظام. هذا الخيار مفيد, على سبيل المثال, إذا كنت ترغب تشغيل فيرا كربت بنمط المتنقل. فيراكربت لا يتطلب أن يكون مثبتا في تلك الحالة. بعد تصدير جميع الملفات يمكنك تشغيل الملف 'VeraCrypt.exe' (بعدها سيعمل فيراكربت بنمط المتنقل).</entry>
+    <entry lang="ar" key="SETUP_MODE_HELP_EXTRACT">إذا اخترت هذا الخيار, كل الملفات داخل الحزمة سوف تصدر ولكن من دون تثبيت شيء منها على النظام. لا تقم بهذا الخيار إذا كنت ترغب في تشفير جزء أو قرص النظام. هذا الخيار مفيد, على سبيل المثال, إذا كنت ترغب تشغيل فيرا كربت بنمط المتنقل. فيراكربت لا يتطلب أن يكون مثبتا في تلك الحالة. بعد تصدير جميع الملفات يمكنك تشغيل الملف 'PaladinCrypt.exe' (بعدها سيعمل فيراكربت بنمط المتنقل).</entry>
     <entry lang="ar" key="SETUP_OPTIONS_TITLE">‮خيارات الإعداد</entry>
     <entry lang="ar" key="SETUP_OPTIONS_INFO">‮يمكنك هنا ضبط الخيارات المختلفة التي تتحكم في صيرورة التنصيب.</entry>
     <entry lang="ar" key="SETUP_PROGRESS_TITLE">‮يجري التنصيب</entry>
@@ -854,7 +854,6 @@
     <entry lang="ar" key="TC_INSTALLER_IS_RUNNING">‮أداة تنصيب ڤيراكربت عاملة حاليا في هذا النظام و تجري أو تهيئ تنصيبا أو تحديثا. قبل المواصلة انتظر حتى تتم عملها أو أغلقها. إن تعذّر إغلاقها فأعد تشغيل النظام.</entry>
     <entry lang="ar" key="INSTALL_FAILED">‮فشل التنصيب.</entry>
     <entry lang="ar" key="UNINSTALL_FAILED">‮فشلت الإزالة.</entry>
-    <entry lang="ar" key="DIST_PACKAGE_CORRUPTED">‮حزمة التوزيع هذه معطوبة. حاول تنزيلها مجددا (يستحسن من موقع ڤيراكربت الرسمي في ‪https://veracrypt.jp‬).</entry>
     <entry lang="ar" key="CANNOT_WRITE_FILE_X">‮تعذّرت كتابة الملف ‪%s‬</entry>
     <entry lang="ar" key="EXTRACTING_VERB">‮يجري الاستحراج</entry>
     <entry lang="ar" key="CANNOT_READ_FROM_PACKAGE">‮تعذّرت قراءة البيانات من الحزمة.</entry>
@@ -995,8 +994,8 @@
     <entry lang="ar" key="DRIVE_LETTER_ITEM">‮حرف السواقة:   </entry>
     <entry lang="ar" key="UNSUPPORTED_CHARS_IN_PWD">‮عُطل: يجب أن تتألف كلمة السر من محارف أسكي (‪ASCII‬) حصرا. ‮ ‮غير محارف أسكي (‪non-ASCII‬) قد تجعل من غير الممكن وصل المجلد عندما تتغير إعدادات نظامك. ‮ ‮المحارف التالية مسموح بها: ‮ ‮	! " # $ % &amp; ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; &gt; = &gt; ? @ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z [ \\\\ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~</entry>
     <entry lang="ar" key="UNSUPPORTED_CHARS_IN_PWD_RECOM">‮تنبيه: تضم كلمة السر غير محارف أسكي (‪non-ASCII‬). قد يجعل هذا من غير الممكن وصل المجلد عندما تتغير إعدادات نظامك. ‮ ‮ينبغي أن تستبدل كل المحارف غير أسكي في كلمة السر بمحارف أسكي. لتفعل هذا، انقر 'المجلدات' -&gt; 'غير كلمة سر المجلد'. ‮ ‮المحارف التالية مسموح بها: ‮ ‮	! " # $ % &amp; ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; &gt; = &gt; ? @ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z [ \\\\ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~</entry>
-    <entry lang="ar" key="EXE_FILE_EXTENSION_CONFIRM">تحذير: ننصح بشدة عدم استخدام إمتدادات الملفات التشغيلية في اسم الملف (مثل .exe, .sys, or .dll) وما شابهها من الإمتدادات التي تسبب مشكلات. استخدام مثل تلك الإمتدادات يجعل ويندوز ومضادات الفيروسات تتدخل في  الحاوية, الأمر الذي ينعكس سلبا على الأداء ويسبب .\n\nنقترح إما إزالة إمتداد الملف أو تغييره (مثلا, إلى '.hc').\n\nهل أنت متأكد من رغبتك في استخدام إمتداد يسبب المشكلات?</entry>
-    <entry lang="ar" key="EXE_FILE_EXTENSION_MOUNT_WARNING">تحذير: ملف الحاوية يحوي إمتدادا يستخدم للمفات التنفيذية (مثل .exe, .sys, or .dll)الذي ينعكس سلبا على الأداء ويسبب أو ما شابهها من الإمتدادات التي تسبب مشكلات.  في الأغلب يتسبب ذلك أن ويندوز ومضادات الفيروسات تتدخل في  الحاوية, الأمر, .\n\nنقترح إما إزالة إمتداد الملف أو تغييره (مثلا, إلى '.hc') بعد إنهاء تحميل القرص.</entry>
+    <entry lang="ar" key="EXE_FILE_EXTENSION_CONFIRM">تحذير: ننصح بشدة عدم استخدام إمتدادات الملفات التشغيلية في اسم الملف (مثل .exe, .sys, or .dll) وما شابهها من الإمتدادات التي تسبب مشكلات. استخدام مثل تلك الإمتدادات يجعل ويندوز ومضادات الفيروسات تتدخل في  الحاوية, الأمر الذي ينعكس سلبا على الأداء ويسبب .\n\nنقترح إما إزالة إمتداد الملف أو تغييره (مثلا, إلى '.pcvol').\n\nهل أنت متأكد من رغبتك في استخدام إمتداد يسبب المشكلات?</entry>
+    <entry lang="ar" key="EXE_FILE_EXTENSION_MOUNT_WARNING">تحذير: ملف الحاوية يحوي إمتدادا يستخدم للمفات التنفيذية (مثل .exe, .sys, or .dll)الذي ينعكس سلبا على الأداء ويسبب أو ما شابهها من الإمتدادات التي تسبب مشكلات.  في الأغلب يتسبب ذلك أن ويندوز ومضادات الفيروسات تتدخل في  الحاوية, الأمر, .\n\nنقترح إما إزالة إمتداد الملف أو تغييره (مثلا, إلى '.pcvol') بعد إنهاء تحميل القرص.</entry>
     <entry lang="ar" key="HOMEPAGE">‮الموقع على الوب</entry>
     <entry lang="ar" key="LARGE_IDE_WARNING_XP">‮تحذير: يبدو أنك لم تُثَبِّت حزمة الخدمة لتنصيبة ويندوز هذه. ينبغي ألا تكتب على أقراص ‪IDE‬ أكبر من 128 جيجابايت في ويندوز إكس‌بي دون حزمة الخدمة 1 (‪Service Pack 1‬) أو ما يليها! إذا فعلت هذا فقد تتلف البيانات على القرص (سواء كان مجلد ڤيراكربت أم لا). لاحظ أن هذا قصور في ويندوز وليس علّة في ڤيراكربت.</entry>
     <entry lang="ar" key="LARGE_IDE_WARNING_2K">‮تحذير: يبدو أنك لم تُثَبِّت حزمة الخدمة 3 (‪Service Pack 3‬) لتنصيبة ويندوز هذه. ينبغي ألا تكتب على أقراص ‪IDE‬ أكبر من ‪128‬ جيجابايت في ويندوز ‪2000‬ دون حزمة الخدمة 3 (‪Service Pack 3‬) أو ما يليها. إذا فعلت هذا فقد تتلف البيانات على القرص (سواء كان مجلد ڤيراكربت أم لا). لاحظ أن هذا عيب في ويندوز وليس علّة في ڤيراكربت. ‮ ‮ملاحظة: قد تحتاج كذلك إلى تفعيل دعم ‪48-bit LBA‬ في السِّجل؛ للمزيد من المعلومات راجع ‪http://support.microsoft.com/kb/305098/EN-US‬</entry>
@@ -1440,13 +1439,13 @@
     <entry lang="ar" key="IDC_DISABLE_MOUNT_MANAGER">إنشاء جهاز افتراضي فقط دون التثبيت على حرف محرك الأقراص المحدد</entry>
     <entry lang="ar" key="LEGACY_PASSWORD_UTF8_TOO_LONG">كلمة السر المدخلة طويلة: تمثيلها بصيغة UTF-8 يزيد عن 128 بايت.</entry>
     <entry lang="ar" key="HIDDEN_CREDS_SAME_AS_OUTER">لا يمكن أن يكون للحجم المخفي نفس كلمة المرور، و PIM والملفات المفتاحية للحجم الخارجي</entry>
-    <entry lang="ar" key="SYSENC_BITLOCKER_CONFLICT">VeraCrypt لا يدعم تشفير محرك النظام المشفر بالفعل بواسطة BitLocker.</entry>
+    <entry lang="ar" key="SYSENC_BITLOCKER_CONFLICT">Paladin Crypt لا يدعم تشفير محرك النظام المشفر بالفعل بواسطة BitLocker.</entry>
     <entry lang="ar" key="IDC_UPDATE_BOOTLOADER_ON_SHUTDOWN">إصلاح تلقائي لمشكلات تكوين الإقلاع التي قد تمنع Windows من بدء التشغيل</entry>
-    <entry lang="ar" key="IDC_FORCE_NEXT_BOOT_VERACRYPT">إجبار الجهاز على الإقلاع على VeraCrypt في بدء التشغيل التالي</entry>
+    <entry lang="ar" key="IDC_FORCE_NEXT_BOOT_VERACRYPT">إجبار الجهاز على الإقلاع على Paladin Crypt في بدء التشغيل التالي</entry>
     <entry lang="ar" key="IDC_FORCE_VERACRYPT_BOOT_ENTRY">فرض وجود إدخال VeraCrypt في قائمة إقلاع برنامج EFI الثابت</entry>
     <entry lang="ar" key="IDC_FORCE_VERACRYPT_FIRST_BOOT_ENTRY">فرض إدخال VeraCrypt ليكون الأول في قائمة إقلاع برنامج EFI الثابت</entry>
-    <entry lang="ar" key="RAM_ENCRYPTION_DISABLE_HIBERNATE">تحذير: تشفير الذاكرة العشوائية (RAM) غير متوافق مع ميزات السبات الفوري (Hibernate) والتشغيل السريع في Windows. يحتاج VeraCrypt إلى تعطيلها قبل تفعيل تشفير الذاكرة العشوائية.\n\nهل تريد المتابعة؟</entry>
-    <entry lang="ar" key="CONFIRM_DISABLE_FAST_STARTUP">تحذير: التشغيل السريع في Windows مفعل، ومن المعروف أنه يسبب مشاكل عند التعامل مع أحجام VeraCrypt. يوصى بتعطيله لأمان وسهولة أفضل.\n\nهل تريد تعطيل التشغيل السريع في Windows؟</entry>
+    <entry lang="ar" key="RAM_ENCRYPTION_DISABLE_HIBERNATE">تحذير: تشفير الذاكرة العشوائية (RAM) غير متوافق مع ميزات السبات الفوري (Hibernate) والتشغيل السريع في Windows. يحتاج Paladin Crypt إلى تعطيلها قبل تفعيل تشفير الذاكرة العشوائية.\n\nهل تريد المتابعة؟</entry>
+    <entry lang="ar" key="CONFIRM_DISABLE_FAST_STARTUP">تحذير: التشغيل السريع في Windows مفعل، ومن المعروف أنه يسبب مشاكل عند التعامل مع أحجام Paladin Crypt. يوصى بتعطيله لأمان وسهولة أفضل.\n\nهل تريد تعطيل التشغيل السريع في Windows؟</entry>
     <entry lang="ar" key="QUICK_FORMAT_HELP">لتمكين نظام التشغيل الخاص بك من استيعاب الحجم الجديد الخاص بك، يجب تنسيقه بنظام ملفات. يرجى اختيار نوع نظام الملفات.\n\nإذا كان الحجم الخاص بك سيتم استضافته على جهاز أو قسم، يمكنك استخدام "التنسيق السريع" لتخطي تشفير المساحة الفارغة من الحجم.</entry>
     <entry lang="ar" key="IDC_ENABLE_HARDWARE_ENCRYPTION_NEG">عدم تسريع تشفير/فك تشفير AES باستخدام تعليمات AES الخاصة بالمعالج</entry>
     <entry lang="ar" key="IDM_ADD_ALL_VOLUME_TO_FAVORITES">إضافة جميع الأحجام المركبة إلى المفضلة...</entry>
@@ -1455,7 +1454,7 @@
     <entry lang="ar" key="TASKICON_PREF_UNMOUNT_VOL">إلغاء تركيب الأحجام المركبة</entry>
     <entry lang="ar" key="DISK_FREE">المساحة الحرة المتوفرة :{0}</entry>
     <entry lang="ar" key="VOLUME_SIZE_HELP">يرجى تحديد حجم الحاوية التي تريد إنشاءها. لاحظ أن الحد الأدنى لحجم الحجم الممكن هو 292 KiB.</entry>
-    <entry lang="ar" key="LINUX_CONFIRM_INNER_VOLUME_CALC">تحذير: لقد حددت نظام ملفات غير FAT للحجم الخارجي.\nيرجى ملاحظة أنه في هذه الحالة، لا يمكن لـ VeraCrypt حساب الحد الأقصى المسموح به لحجم الحجم المخفي بدقة وسيستخدم فقط تقديرًا قد يكون خاطئًا.\nلذلك، تقع على عاتقك المسؤولية استخدام قيمة مناسبة لحجم الحجم المخفي حتى لا يتداخل مع الحجم الخارجي.\n\nهل ترغب في المتابعة باستخدام نظام الملفات المحدد للحجم الخارجي؟</entry>
+    <entry lang="ar" key="LINUX_CONFIRM_INNER_VOLUME_CALC">تحذير: لقد حددت نظام ملفات غير FAT للحجم الخارجي.\nيرجى ملاحظة أنه في هذه الحالة، لا يمكن لـ Paladin Crypt حساب الحد الأقصى المسموح به لحجم الحجم المخفي بدقة وسيستخدم فقط تقديرًا قد يكون خاطئًا.\nلذلك، تقع على عاتقك المسؤولية استخدام قيمة مناسبة لحجم الحجم المخفي حتى لا يتداخل مع الحجم الخارجي.\n\nهل ترغب في المتابعة باستخدام نظام الملفات المحدد للحجم الخارجي؟</entry>
     <entry lang="ar" key="LINUX_PREF_TAB_SECURITY">الأمان</entry>
     <entry lang="ar" key="LINUX_PREF_TAB_MOUNT_OPTIONS">خيارات التركيب</entry>
     <entry lang="ar" key="LINUX_PREF_TAB_BACKGROUND_TASK">المهام الخلفية</entry>
@@ -1476,7 +1475,7 @@
     <entry lang="ar" key="LINUX_DESELECT">الغاء الاختيار</entry>
     <entry lang="ar" key="LINUX_ADMIN_PW_QUERY">أدخل كلمة مرور المستخدم أو كلمة مرور المسؤول:</entry>
     <entry lang="ar" key="LINUX_ADMIN_PW_QUERY_TITLE">مطلوبة امتيازات المسؤول</entry>
-    <entry lang="ar" key="LINUX_VC_RUNNING_ALREADY">VeraCrypt يعمل بالفعل.</entry>
+    <entry lang="ar" key="LINUX_VC_RUNNING_ALREADY">Paladin Crypt يعمل بالفعل.</entry>
     <entry lang="ar" key="LINUX_SYSTEM_ENC_PW_LENGTH_NOTE">كلمة مرور تشفير النظام أطول من {0} حرف.</entry>
     <entry lang="ar" key="LINUX_MOUNT_SYSTEM_ENC_PREBOOT">تركيب القسم &amp;باستخدام تشفير النظام (المصادقة قبل الإقلاع)</entry>
     <entry lang="ar" key="LINUX_DO_NOT_MOUNT">لا &amp;تقُم بالتركيب</entry>
@@ -1490,7 +1489,7 @@
     <entry lang="ar" key="LINUX_SYSTEM_HOTKEYS">مفاتيح الاختصار على مستوى النظام</entry>
     <entry lang="ar" key="LINUX_SOUND_NOTIFICATION">تشغيل صوت الإشعار بالنظام بعد التركيب/إلغاء التركيب</entry>
     <entry lang="ar" key="LINUX_CONFIRM_AFTER_UNMOUNT">عرض رسالة تأكيد بعد إلغاء التركيب</entry>
-    <entry lang="ar" key="LINUX_VC_QUITS">VeraCrypt يخرج</entry>
+    <entry lang="ar" key="LINUX_VC_QUITS">Paladin Crypt يخرج</entry>
     <entry lang="ar" key="LINUX_OPEN_FINDER">فتح نافذة الباحث للحجم المثبت بنجاح</entry>
     <entry lang="ar" key="LINUX_DISABLE_KERNEL_ONLY_SETTING">يرجى ملاحظة أن هذا الإعداد يكون مفعلاً فقط إذا تم تعطيل استخدام خدمات التشفير في النواة.</entry>
     <entry lang="ar" key="LINUX_DISABLE_KERNEL_CRYPT_CONFIRM">يمكن أن يؤدي تعطيل استخدام خدمات التشفير في النواة إلى تقليل الأداء.\n\nهل أنت متأكد؟</entry>
@@ -1506,25 +1505,25 @@
     <entry lang="ar" key="LINUX_ERROR">خطأ</entry>
     <entry lang="ar" key="LINUX_ONLY_TEXTMODE">هذه الميزة مدعومة حاليًا في وضع النص فقط.</entry>
     <entry lang="ar" key="LINUX_FREE_SPACE_ON_DRIVE">المساحة الحرة على محرك {0}: هي {1}.</entry>
-    <entry lang="ar" key="LINUX_DYNAMIC_NOTICE">يرجى ملاحظة أنه إذا كان نظام التشغيل الخاص بك لا يخصص الملفات من بداية المساحة الحرة، فقد يكون الحد الأقصى الممكن لحجم الحجم المخفي أصغر بكثير من حجم المساحة الحرة على الحجم الخارجي. هذه ليست خللاً في VeraCrypt لكنها قيد من نظام التشغيل.</entry>
+    <entry lang="ar" key="LINUX_DYNAMIC_NOTICE">يرجى ملاحظة أنه إذا كان نظام التشغيل الخاص بك لا يخصص الملفات من بداية المساحة الحرة، فقد يكون الحد الأقصى الممكن لحجم الحجم المخفي أصغر بكثير من حجم المساحة الحرة على الحجم الخارجي. هذه ليست خللاً في Paladin Crypt لكنها قيد من نظام التشغيل.</entry>
     <entry lang="ar" key="LINUX_MAX_HIDDEN_SIZE">الحد الأقصى الممكن لحجم الحجم المخفي لهذا الحجم هو {0}.</entry>
     <entry lang="ar" key="LINUX_OPEN_OUTER_VOL">‮أوصل مجلدا خارجيا</entry>
     <entry lang="ar" key="LINUX_OUTER_VOL_IS_MOUNTED">تم إنشاء الحجم الخارجي بنجاح وتم تركيبه كـ '{0}'. يجب الآن نسخ بعض الملفات التي تبدو حساسة إلى هذا الحجم والتي لا تريد إخفاءها فعليًا. ستكون هذه الملفات متاحة لأي شخص يجبرك على الإفصاح عن كلمة المرور الخاصة بك. ستقوم بالكشف فقط عن كلمة مرور هذا الحجم الخارجي، وليس الحجم المخفي. سيتم تخزين الملفات التي تهتم بها في الحجم المخفي، الذي سيتم إنشاؤه لاحقًا. عند الانتهاء من النسخ، انقر فوق التالي. لا تقم بإلغاء تركيب الحجم.\n\nملاحظة: بعد النقر على التالي، سيتم تحليل الحجم الخارجي لتحديد حجم المساحة الحرة المستمرة التي ينتهي نهايتها مع نهاية الحجم. هذه المساحة ستستوعب الحجم المخفي، لذلك ستحدد حجمه الأقصى الممكن. يضمن الإجراء عدم استبدال أي بيانات على الحجم الخارجي بالحجم المخفي.</entry>
-    <entry lang="ar" key="LINUX_ERROR_TRY_ENCRYPT_SYSTEM_DRIVE">خطأ: تحاول تشفير محرك نظام.\n\nيمكن لـ VeraCrypt تشفير محرك نظام فقط تحت نظام Windows.</entry>
-    <entry lang="ar" key="LINUX_ERROR_TRY_ENCRYPT_SYSTEM_PARTITION">خطأ: تحاول تشفير قسم نظام.\n\nيمكن لـ VeraCrypt تشفير أقسام النظام فقط تحت نظام Windows.</entry>
+    <entry lang="ar" key="LINUX_ERROR_TRY_ENCRYPT_SYSTEM_DRIVE">خطأ: تحاول تشفير محرك نظام.\n\nيمكن لـ Paladin Crypt تشفير محرك نظام فقط تحت نظام Windows.</entry>
+    <entry lang="ar" key="LINUX_ERROR_TRY_ENCRYPT_SYSTEM_PARTITION">خطأ: تحاول تشفير قسم نظام.\n\nيمكن لـ Paladin Crypt تشفير أقسام النظام فقط تحت نظام Windows.</entry>
     <entry lang="ar" key="LINUX_WARNING_FORMAT_DESTROY_FS">تحذير: تنسيق الجهاز سيدمر جميع البيانات على نظام الملفات '{0}'.\n\nهل تريد المتابعة؟</entry>
     <entry lang="ar" key="LINUX_MOUNTET_HINT">نظام الملفات للجهاز المحدد مثبت حاليًا. يرجى إلغاء تركيب '{0}' قبل المتابعة.</entry>
     <entry lang="ar" key="LINUX_HIDDEN_PASS_NO_DIFF">لا يمكن أن يكون للحجم المخفي نفس كلمة المرور و PIM وملفات المفاتيح للحجم الخارجي</entry>
     <entry lang="ar" key="LINUX_NOT_FAT_HINT">يرجى ملاحظة أن الحجم لن يتم تنسيقه بنظام ملفات FAT، ولهذا السبب، قد تحتاج إلى تثبيت برامج تشغيل لنظام الملفات على منصات غير {0}، والتي ستمكنك من تركيب الحجم.</entry>
-    <entry lang="ar" key="LINUX_KERNEL_OLD">نظامك يستخدم إصدارًا قديمًا من نواة لينكس.\n\nنظرًا لخلل في نواة لينكس، قد يتوقف نظامك عن الاستجابة عند كتابة البيانات إلى حجم VeraCrypt. يمكن حل هذه المشكلة بترقية النواة إلى الإصدار 2.6.24 أو أحدث.</entry>
+    <entry lang="ar" key="LINUX_KERNEL_OLD">نظامك يستخدم إصدارًا قديمًا من نواة لينكس.\n\nنظرًا لخلل في نواة لينكس، قد يتوقف نظامك عن الاستجابة عند كتابة البيانات إلى حجم Paladin Crypt. يمكن حل هذه المشكلة بترقية النواة إلى الإصدار 2.6.24 أو أحدث.</entry>
     <entry lang="ar" key="LINUX_VOL_UNMOUNTED">تم إلغاء تركيب الحجم {0}.</entry>
     <entry lang="ar" key="LINUX_VOL_MOUNTED">تم تركيب الحجم {0}.</entry>
     <entry lang="ar" key="LINUX_OOM">نفدت الذاكرة.</entry>
     <entry lang="ar" key="LINUX_CANT_GET_ADMIN_PRIV">فشل في الحصول على امتيازات المسؤول</entry>
     <entry lang="ar" key="LINUX_COMMAND_GET_ERROR">أمر {0} أعاد الخطأ {1}.</entry>
-    <entry lang="ar" key="LINUX_CMD_HELP">مساعدة سطر الأوامر في VeraCrypt</entry>
+    <entry lang="ar" key="LINUX_CMD_HELP">مساعدة سطر الأوامر في Paladin Crypt</entry>
     <entry lang="ar" key="LINUX_HIDDEN_FILES_PRESENT_IN_KEYFILE_PATH">\n\nتحذير: توجد ملفات مخفية في مسار ملف المفاتيح. إذا كنت بحاجة لاستخدامها كملفات مفاتيح، أزل النقطة المبدئية من أسماء الملفات. الملفات المخفية مرئية فقط إذا تم تمكينها في خيارات النظام.</entry>
-    <entry lang="ar" key="LINUX_EX2MSG_DEVICESECTORSIZEMISMATCH">عدم تطابق حجم القطاع بين جهاز التخزين وحجم VeraCrypt</entry>
+    <entry lang="ar" key="LINUX_EX2MSG_DEVICESECTORSIZEMISMATCH">عدم تطابق حجم القطاع بين جهاز التخزين وحجم Paladin Crypt</entry>
     <entry lang="ar" key="LINUX_EX2MSG_ENCRYPTEDSYSTEMREQUIRED">يجب تنفيذ هذه العملية فقط عندما يكون النظام المستضاف على الحجم قيد التشغيل.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_INSUFFICIENTDATA">لا توجد بيانات كافية متاحة.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_KERNELCRYPTOSERVICETESTFAILED">فشل اختبار خدمة التشفير في النواة. على الأرجح أن خدمة التشفير في النواة لديك لا تدعم الأحجام الأكبر من 2 تيرابايت.\n\nالحلول الممكنة:\n- ترقية نواة لينكس إلى الإصدار 2.6.33 أو أحدث.\n- تعطيل استخدام خدمات التشفير في النواة (إعدادات &gt; تفضيلات &gt; تكامل النظام) أو استخدام خيار التركيب 'nokernelcrypto' في سطر الأوامر.</entry>
@@ -1545,31 +1544,31 @@
     <entry lang="ar" key="LINUX_EX2MSG_TEMPORARYDIRECTORYFAILURE">فشل في إنشاء ملف أو دليل في دليل مؤقت.\n\nيرجى التأكد من أن الدليل المؤقت موجود، وتصاريح الأمان الخاصة به تسمح لك بالوصول إليه، وهناك مساحة كافية على القرص.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_UNSUPPORTEDSECTORSIZEHIDDENVOLUMEPROTECTION">خطأ: يستخدم المحرك حجم قطاع غير 512 بايت.\n\nبسبب قيود المكونات المتاحة على نظامك، لا يمكن تركيب الأحجام الخارجية المستضافة على المحرك باستخدام حماية الحجم المخفي.\n\nالحلول الممكنة:\n- استخدام محرك بأحجام قطاع 512 بايت.\n- إنشاء حجم مستضاف على الملفات (حاوية) على المحرك.\n- نسخ محتويات الحجم المخفي ثم تحديث الحجم الخارجي.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_UNSUPPORTEDSECTORSIZENOKERNELCRYPTO">خطأ: يستخدم المحرك حجم قطاع غير 512 بايت.\n\nبسبب قيود المكونات المتاحة على نظامك، يمكن تركيب الأحجام المستضافة على القسم / الجهاز فقط باستخدام خدمات التشفير في النواة.\n\nالحلول الممكنة:\n- تمكين استخدام خدمات التشفير في النواة (التفضيلات &gt; تكامل النظام).\n- استخدام محرك بأحجام قطاع 512 بايت.\n- إنشاء حجم مستضاف على الملفات (حاوية) على المحرك.</entry>
-    <entry lang="ar" key="LINUX_EX2MSG_UNSUPPORTEDSECTORSIZE">خطأ: يستخدم المحرك حجم قطاع غير 512 بايت.\n\nبسبب قيود المكونات المتاحة على نظامك، لا يمكن إنشاء / استخدام الأحجام المستضافة على القسم / الجهاز على المحرك.\n\nالحلول الممكنة:\n- إنشاء حجم مستضاف على الملفات (حاوية) على المحرك.\n- استخدام محرك بأحجام قطاع 512 بايت.\n- استخدام VeraCrypt على نظام آخر.</entry>
+    <entry lang="ar" key="LINUX_EX2MSG_UNSUPPORTEDSECTORSIZE">خطأ: يستخدم المحرك حجم قطاع غير 512 بايت.\n\nبسبب قيود المكونات المتاحة على نظامك، لا يمكن إنشاء / استخدام الأحجام المستضافة على القسم / الجهاز على المحرك.\n\nالحلول الممكنة:\n- إنشاء حجم مستضاف على الملفات (حاوية) على المحرك.\n- استخدام محرك بأحجام قطاع 512 بايت.\n- استخدام Paladin Crypt على نظام آخر.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_VOLUMEHOSTINUSE">ملف / جهاز المضيف قيد الاستخدام بالفعل.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_VOLUMESLOTUNAVAILABLE">فتحة الحجم غير متاحة.</entry>
-    <entry lang="ar" key="LINUX_EX2MSG_HIGHERFUSEVERSIONREQUIRED">يتطلب VeraCrypt إصدار macFUSE 2.5 أو أحدث.</entry>
+    <entry lang="ar" key="LINUX_EX2MSG_HIGHERFUSEVERSIONREQUIRED">يتطلب Paladin Crypt إصدار macFUSE 2.5 أو أحدث.</entry>
     <entry lang="ar" key="EXCEPTION_OCCURRED">حدث استثناء</entry>
     <entry lang="ar" key="ENTER_PASSWORD">إدخال كلمة السر</entry>
     <entry lang="ar" key="ENTER_TC_VOL_PASSWORD">‮أدخل كلمة سر مجلد ڤيراكربت</entry>
     <entry lang="ar" key="MOUNT">تركيب</entry>
     <entry lang="ar" key="MOUNT_POINT">دليل التركيب</entry>
     <entry lang="ar" key="NO_VOLUMES_MOUNTED">لم يتم تركيب أي أحجام.</entry>
-    <entry lang="ar" key="OPEN_NEW_VOLUME">حدد حجم VeraCrypt جديد</entry>
+    <entry lang="ar" key="OPEN_NEW_VOLUME">حدد حجم Paladin Crypt جديد</entry>
     <entry lang="ar" key="PARAMETER_INCORRECT">معلمة غير صحيحة</entry>
     <entry lang="ar" key="SELECT_KEYFILES">اختر ملفات المفتاح</entry>
-    <entry lang="ar" key="START_TC">ابدأ VeraCrypt</entry>
+    <entry lang="ar" key="START_TC">ابدأ Paladin Crypt</entry>
     <entry lang="ar" key="VOLUME_ALREADY_MOUNTED">الحجم {0} مثبت بالفعل.</entry>
     <entry lang="ar" key="UNKNOWN_OPTION">خيار غير معروف</entry>
     <entry lang="ar" key="VOLUME_LOCATION">‮موضع المُجلَّد</entry>
     <entry lang="ar" key="VOLUME_HOST_IN_USE">تحذير: ملف/جهاز المضيف {0} قيد الاستخدام بالفعل!\n\nتجاهل هذا قد يؤدي إلى نتائج غير مرغوب فيها بما في ذلك عدم الاستقرار في النظام. يجب إغلاق جميع التطبيقات التي قد تستخدم ملف/جهاز المضيف قبل تركيب الحجم.\n\nهل ترغب في متابعة التركيب؟</entry>
-    <entry lang="ar" key="CANT_INSTALL_WITH_EXE_OVER_MSI">تم تثبيت VeraCrypt سابقًا باستخدام حزمة MSI وبالتالي لا يمكن تحديثه باستخدام المثبت العادي.\n\nيرجى استخدام حزمة MSI لتحديث تثبيت VeraCrypt الخاص بك.</entry>
+    <entry lang="ar" key="CANT_INSTALL_WITH_EXE_OVER_MSI">تم تثبيت Paladin Crypt سابقًا باستخدام حزمة MSI وبالتالي لا يمكن تحديثه باستخدام المثبت العادي.\n\nيرجى استخدام حزمة MSI لتحديث تثبيت Paladin Crypt الخاص بك.</entry>
     <entry lang="ar" key="IDC_USE_ALL_FREE_SPACE">استخدام كل المساحة الحرة المتاحة</entry>
-    <entry lang="ar" key="SYS_ENCRYPTION_UPGRADE_UNSUPPORTED_ALGORITHM">لا يمكن ترقية VeraCrypt لأن قسم/محرك النظام تم تشفيره باستخدام خوارزمية لم تعد مدعومة.\nيرجى فك تشفير نظامك قبل ترقية VeraCrypt ثم تشفيره مجدداً.</entry>
+    <entry lang="ar" key="SYS_ENCRYPTION_UPGRADE_UNSUPPORTED_ALGORITHM">لا يمكن ترقية Paladin Crypt لأن قسم/محرك النظام تم تشفيره باستخدام خوارزمية لم تعد مدعومة.\nيرجى فك تشفير نظامك قبل ترقية Paladin Crypt ثم تشفيره مجدداً.</entry>
     <entry lang="ar" key="LINUX_EX2MSG_TERMINALNOTFOUND">لم يتم العثور على تطبيق طرفية مدعوم، تحتاج إلى xterm أو konsole أو gnome-terminal (مع dbus-x11).</entry>
     <entry lang="ar" key="IDM_MOUNT_NO_CACHE">تركيب بدون ذاكرة تخزين مؤقتة</entry>
-    <entry lang="ar" key="EXPANDER_INFO">:: موسع VeraCrypt ::\n\nتوسيع حجم VeraCrypt دون إعادة التهيئة\n\n\nكل أنواع الأحجام (ملفات الحاويات، الأقراص والأقسام) المؤلفة باستخدام NTFS مدعومة. الشرط الوحيد هو أن تكون هناك مساحة حرة كافية على محرك أو جهاز المضيف لحجم VeraCrypt.\n\nلا تستخدم هذا البرنامج لتوسيع حجم خارجي يحتوي على حجم مخفي لأن هذا يؤدي إلى تدمير الحجم المخفي!\n</entry>
-    <entry lang="ar" key="IDC_STEPSEXPAND">1. اختر حجم VeraCrypt المراد توسيعه\n2. انقر على زر 'تركيب'</entry>
+    <entry lang="ar" key="EXPANDER_INFO">:: موسع Paladin Crypt ::\n\nتوسيع حجم Paladin Crypt دون إعادة التهيئة\n\n\nكل أنواع الأحجام (ملفات الحاويات، الأقراص والأقسام) المؤلفة باستخدام NTFS مدعومة. الشرط الوحيد هو أن تكون هناك مساحة حرة كافية على محرك أو جهاز المضيف لحجم Paladin Crypt.\n\nلا تستخدم هذا البرنامج لتوسيع حجم خارجي يحتوي على حجم مخفي لأن هذا يؤدي إلى تدمير الحجم المخفي!\n</entry>
+    <entry lang="ar" key="IDC_STEPSEXPAND">1. اختر حجم Paladin Crypt المراد توسيعه\n2. انقر على زر 'تركيب'</entry>
     <entry lang="ar" key="IDT_VOL_NAME">الحجم: </entry>
     <entry lang="ar" key="IDT_FILE_SYS">نظام الملفات: </entry>
     <entry lang="ar" key="IDT_CURRENT_SIZE">الحجم الحالي: </entry>
@@ -1579,8 +1578,8 @@
     <entry lang="ar" key="IDC_QUICKEXPAND">توسيع سريع</entry>
     <entry lang="ar" key="IDT_INIT_SPACE">ملء المساحة الجديدة: </entry>
     <entry lang="ar" key="EXPANDER_FREE_SPACE">%s مساحة حرة متاحة على محرك المضيف</entry>
-    <entry lang="ar" key="EXPANDER_HELP_DEVICE">هذا حجم VeraCrypt معتمد على جهاز.\n\nسيتم اختيار حجم الحجم الجديد تلقائيًا كحجم جهاز المضيف.</entry>
-    <entry lang="ar" key="EXPANDER_HELP_FILE">يرجى تحديد الحجم الجديد لحجم VeraCrypt (يجب أن يكون أكبر على الأقل %I64u كيلوبايت من الحجم الحالي).</entry>
+    <entry lang="ar" key="EXPANDER_HELP_DEVICE">هذا حجم Paladin Crypt معتمد على جهاز.\n\nسيتم اختيار حجم الحجم الجديد تلقائيًا كحجم جهاز المضيف.</entry>
+    <entry lang="ar" key="EXPANDER_HELP_FILE">يرجى تحديد الحجم الجديد لحجم Paladin Crypt (يجب أن يكون أكبر على الأقل %I64u كيلوبايت من الحجم الحالي).</entry>
     <entry lang="ar" key="QUICK_EXPAND_WARNING">تحذير: يجب عليك استخدام التوسيع السريع فقط في الحالات التالية:\n\n1) الجهاز الذي يقع فيه ملف الحاوية لا يحتوي على بيانات حساسة ولا تحتاج إلى الإنكار المعقول.\n2) الجهاز الذي يقع فيه ملف الحاوية قد تم تشفيره بشكل آمن وكامل بالفعل.\n\nهل أنت متأكد أنك تريد استخدام التوسيع السريع؟</entry>
     <entry lang="ar" key="EXPANDER_STATUS_TEXT">مهم: حرك الماوس عشوائيًا قدر الإمكان داخل هذه النافذة. كلما طالت مدة تحركها، كان الأمر أفضل. هذا يزيد بشكل كبير من قوة التشفير للمفاتيح. ثم انقر على 'متابعة' لتوسيع الحجم.</entry>
     <entry lang="ar" key="EXPANDER_STATUS_TEXT_LEGACY">انقر على 'متابعة' لتوسيع الحجم.</entry>
@@ -1590,17 +1589,17 @@
     <entry lang="ar" key="EXPANDER_CANCEL_WARNING">تحذير: توسيع الحجم جاري!\n\nالتوقف الآن قد يؤدي إلى تلف الحجم.\n\nهل تريد بالتأكيد الإلغاء؟</entry>
     <entry lang="ar" key="EXPANDER_STARTING_STATUS">بدء توسيع الحجم ...\n</entry>
     <entry lang="ar" key="EXPANDER_HIDDEN_VOLUME_ERROR">لا يمكن توسيع حجم خارجي يحتوي على حجم مخفي، لأن هذا يدمر الحجم المخفي.\n</entry>
-    <entry lang="ar" key="EXPANDER_SYSTEM_VOLUME_ERROR">لا يمكن توسيع حجم نظام VeraCrypt.</entry>
+    <entry lang="ar" key="EXPANDER_SYSTEM_VOLUME_ERROR">لا يمكن توسيع حجم نظام Paladin Crypt.</entry>
     <entry lang="ar" key="EXPANDER_NO_FREE_SPACE">لا توجد مساحة حرة كافية لتوسيع الحجم</entry>
-    <entry lang="ar" key="EXPANDER_WARNING_FILE_CONTAINER_JUNK">تحذير: ملف الحاوية أكبر من منطقة حجم VeraCrypt. سيتم استبدال البيانات بعد منطقة حجم VeraCrypt.\n\nهل ترغب في المتابعة؟</entry>
-    <entry lang="ar" key="EXPANDER_WARNING_FAT">تحذير: يحتوي حجم VeraCrypt على نظام ملفات FAT!\n\nسيتم توسيع حجم VeraCrypt فقط، ولكن ليس نظام الملفات.\n\nهل ترغب في المتابعة؟</entry>
-    <entry lang="ar" key="EXPANDER_WARNING_EXFAT">تحذير: يحتوي حجم VeraCrypt على نظام ملفات exFAT!\n\nسيتم توسيع حجم VeraCrypt فقط، ولكن ليس نظام الملفات.\n\nهل ترغب في المتابعة؟</entry>
-    <entry lang="ar" key="EXPANDER_WARNING_UNKNOWN_FS">تحذير: يحتوي حجم VeraCrypt على نظام ملفات غير معروف أو بدون نظام ملفات!\n\nسيتم توسيع حجم VeraCrypt فقط، ولكن نظام الملفات سيظل بدون تغيير.\n\nهل ترغب في المتابعة؟</entry>
+    <entry lang="ar" key="EXPANDER_WARNING_FILE_CONTAINER_JUNK">تحذير: ملف الحاوية أكبر من منطقة حجم Paladin Crypt. سيتم استبدال البيانات بعد منطقة حجم Paladin Crypt.\n\nهل ترغب في المتابعة؟</entry>
+    <entry lang="ar" key="EXPANDER_WARNING_FAT">تحذير: يحتوي حجم Paladin Crypt على نظام ملفات FAT!\n\nسيتم توسيع حجم Paladin Crypt فقط، ولكن ليس نظام الملفات.\n\nهل ترغب في المتابعة؟</entry>
+    <entry lang="ar" key="EXPANDER_WARNING_EXFAT">تحذير: يحتوي حجم Paladin Crypt على نظام ملفات exFAT!\n\nسيتم توسيع حجم Paladin Crypt فقط، ولكن ليس نظام الملفات.\n\nهل ترغب في المتابعة؟</entry>
+    <entry lang="ar" key="EXPANDER_WARNING_UNKNOWN_FS">تحذير: يحتوي حجم Paladin Crypt على نظام ملفات غير معروف أو بدون نظام ملفات!\n\nسيتم توسيع حجم Paladin Crypt فقط، ولكن نظام الملفات سيظل بدون تغيير.\n\nهل ترغب في المتابعة؟</entry>
     <entry lang="ar" key="EXPANDER_ERROR_VOLUME_SIZE_TOO_SMALL">حجم الحجم الجديد صغير جدًا، يجب أن يكون على الأقل %I64u كيلوبايت أكبر من الحجم الحالي.</entry>
     <entry lang="ar" key="EXPANDER_ERROR_VOLUME_SIZE_TOO_LARGE">حجم الحجم الجديد كبير جدًا، لا توجد مساحة كافية على محرك المضيف.</entry>
     <entry lang="ar" key="EXPANDER_ERROR_MAX_FILE_SIZE_EXCEEDED">تم تجاوز الحد الأقصى لحجم الملف %I64u ميغابايت على محرك المضيف.</entry>
     <entry lang="ar" key="EXPANDER_ERROR_QUICKEXPAND_PRIVILEGES">خطأ: فشل في الحصول على الامتيازات اللازمة لتمكين التوسيع السريع!\nيرجى إلغاء تحديد خيار التوسيع السريع والمحاولة مرة أخرى.</entry>
-    <entry lang="ar" key="EXPANDER_ERROR_MAX_VC_VOLUME_SIZE_EXCEEDED">تم تجاوز الحد الأقصى لحجم حجم VeraCrypt %I64u تيرابايت!\n</entry>
+    <entry lang="ar" key="EXPANDER_ERROR_MAX_VC_VOLUME_SIZE_EXCEEDED">تم تجاوز الحد الأقصى لحجم حجم Paladin Crypt %I64u تيرابايت!\n</entry>
     <entry lang="ar" key="FULL_FORMAT">تهيئة كاملة</entry>
     <entry lang="ar" key="FAST_CREATE">إنشاء سريع</entry>
     <entry lang="ar" key="WARN_FAST_CREATE">تحذير: يجب عليك استخدام الإنشاء السريع فقط في الحالات التالية:\n\n1) الجهاز لا يحتوي على بيانات حساسة ولا تحتاج إلى الإنكار المعقول.\n2) الجهاز قد تم تشفيره بشكل آمن وكامل بالفعل.\n\nهل أنت متأكد أنك تريد استخدام الإنشاء السريع؟</entry>
@@ -1629,10 +1628,10 @@
     <entry lang="ar" key="PARTIAL_SYSENC_MOUNT_READONLY">تحذير: قسم النظام الذي حاولت تركيبه لم يتم تشفيره بالكامل. كإجراء احترازي لمنع الفساد المحتمل أو التعديلات غير المرغوب فيها، تم تركيب الحجم '%s' كقراءة فقط.</entry>
     <entry lang="ar" key="IDC_LINK_KEYFILES_EXTENSIONS_WARNING">معلومات هامة عن استخدام ملحقات الملفات الخارجية</entry>
     <entry lang="ar" key="IDC_DISABLE_MEMORY_PROTECTION">تعطيل حماية الذاكرة لتوافق أدوات الوصول</entry>
-    <entry lang="ar" key="DISABLE_MEMORY_PROTECTION_WARNING">تحذير: تعطيل حماية الذاكرة يقلل بشكل كبير من الأمان. قم بتمكين هذا الخيار فقط إذا كنت تعتمد على أدوات الوصول، مثل قارئات الشاشة، للتفاعل مع واجهة مستخدم VeraCrypt.</entry>
+    <entry lang="ar" key="DISABLE_MEMORY_PROTECTION_WARNING">تحذير: تعطيل حماية الذاكرة يقلل بشكل كبير من الأمان. قم بتمكين هذا الخيار فقط إذا كنت تعتمد على أدوات الوصول، مثل قارئات الشاشة، للتفاعل مع واجهة مستخدم Paladin Crypt.</entry>
     <entry lang="ar" key="LINUX_LANGUAGE">‮اللغة</entry>
     <entry lang="ar" key="LINUX_SELECT_SYS_DEFAULT_LANG">اختر اللغة الافتراضية للنظام</entry>
-    <entry lang="ar" key="LINUX_RESTART_FOR_LANGUAGE_CHANGE">لتفعيل تغيير اللغة، يحتاج VeraCrypt إلى إعادة التشغيل.</entry>
+    <entry lang="ar" key="LINUX_RESTART_FOR_LANGUAGE_CHANGE">لتفعيل تغيير اللغة، يحتاج Paladin Crypt إلى إعادة التشغيل.</entry>
     <entry lang="ar" key="ERR_XTS_MASTERKEY_VULNERABLE">تحذير: مفتاح رئيسي للحجم عرضة لهجوم يهدد أمن البيانات.\n\nيرجى إنشاء حجم جديد ونقل البيانات إليه.</entry>
     <entry lang="ar" key="ERR_SYSENC_XTS_MASTERKEY_VULNERABLE">تحذير: المفتاح الرئيسي للنظام المشفر عرضة لهجوم يهدد أمن البيانات.\nيرجى فك تشفير قسم/محرك النظام ثم إعادة تشفيره.</entry>
     <entry lang="ar" key="ERR_XTS_MASTERKEY_VULNERABLE_SHORT">تحذير: مفتاح رئيسي للحجم يحتوي على ثغرة أمنية.</entry>
@@ -1640,7 +1639,7 @@
     <entry lang="ar" key="MOUNTPOINT_NOTALLOWED">خطأ: نقطة تركيب الحجم غير مسموح بها لأنها تحل محل دليل مدرج ضمن متغير البيئة PATH.\n\nيرجى اختيار نقطة تركيب مختلفة.</entry>
     <entry lang="ar" key="INSECURE_MODE">[وضع غير آمن]</entry>
     <entry lang="ar" key="IDC_DISABLE_SCREEN_PROTECTION">تعطيل الحماية من لقطات الشاشة وتسجيل الشاشة</entry>
-    <entry lang="ar" key="DISABLE_SCREEN_PROTECTION_WARNING">تحذير: تعطيل حماية الشاشة يقلل بشكل كبير من مستوى الأمان. فعّل هذا الخيار فقط إذا كانت لديك حاجة محددة لالتقاط واجهة VeraCrypt. قد يؤدي ذلك إلى تعريض البيانات الحساسة لأدوات التقاط الشاشة وميزات تسجيل الشاشة مثل Windows 11 Recall.</entry>
+    <entry lang="ar" key="DISABLE_SCREEN_PROTECTION_WARNING">تحذير: تعطيل حماية الشاشة يقلل بشكل كبير من مستوى الأمان. فعّل هذا الخيار فقط إذا كانت لديك حاجة محددة لالتقاط واجهة Paladin Crypt. قد يؤدي ذلك إلى تعريض البيانات الحساسة لأدوات التقاط الشاشة وميزات تسجيل الشاشة مثل Windows 11 Recall.</entry>
     <entry lang="ar" key="MEMORY_COST">كلفة الذاكرة</entry>
     <entry lang="ar" key="IDT_KDF_ALGO">‮خوارزمية KDF</entry>
     <entry lang="ar" key="IDD_PREFERENCES_TAB_GENERAL">‮عام</entry>
@@ -1740,8 +1739,8 @@
     <entry lang="ar" key="SYSENC_EFI_WINDOWS_LOADER_MIGRATION_GUIDANCE">‮يشمل هذا الفحص مدير إقلاع ويندوز النشط فقط. قبل الإبطال، تحقق أيضا من توافق خيار الاسترداد بفك التعمية والنسخ الاحتياطية للإنقاذ. قد تؤدي عملية إنشاء قرص إنقاذ ڤيراكربت جديد إلى إعادة استخدام نسخة احتياطية أقدم محفوظة من مدير الإقلاع؛ فمجرد إنشاء القرص لا يثبت توافق تلك النسخة مع الإبطال.</entry>
     <entry lang="ar" key="RESCUE_DISK_EFI_BOOT_MANAGER_PCA2011">‮النسخة الاحتياطية من مدير إقلاع ويندوز Windows Boot Manager المضمنة في قرص الإنقاذ هذا موقّعة من Microsoft Windows Production PCA 2011. يحتوي البرنامج الثابت لديك بالفعل على Windows UEFI CA 2023.\n\nبعد إبطال PCA 2011 (البت 0x80 من AvailableUpdates، بما في ذلك القيمة المجمّعة 0x280)، قد تؤدي استعادة هذه النسخة الاحتياطية إلى تعذر بدء ويندوز مع تفعيل Secure Boot. يعيد إنشاء قرص إنقاذ جديد استخدام هذه النسخة الاحتياطية المحفوظة، ولا يحدّث توقيعها.\n\nقبل تطبيق الإبطال، جهّز وسائط استرداد ويندوز محدّثة ومتوافقة، وتحقق من خيار الاسترداد بفك التعمية. لا تعتمد على قرص الإنقاذ هذا لاستعادة مدير إقلاع ويندوز متوافق. يظل مفيدا لمهام استرداد ڤيراكربت الأخرى.</entry>
     <entry lang="ar" key="RESCUE_DISK_EFI_BOOT_MANAGER_CHECK_FAILED">‮تعذر على ڤيراكربت فحص النسخة الاحتياطية من مدير إقلاع ويندوز Windows Boot Manager الموجودة في قرص الإنقاذ هذا وفق سياسة Secure Boot في البرنامج الثابت.\n\nإنشاء هذا القرص أو التحقق منه لا يثبت توافق مدير إقلاع ويندوز المحفوظ فيه مع إبطال PCA 2011 (البت 0x80 من AvailableUpdates، بما في ذلك القيمة المجمّعة 0x280). قبل تطبيق الإبطال، تحقق من نسخك الاحتياطية للاسترداد، وجهّز وسائط استرداد ويندوز محدّثة ومتوافقة.</entry>
-    <entry lang="en" key="SETUP_RECOVERY_NOTICE_FAILED">VeraCrypt could not update the saved recovery guidance. Installation will continue. Saved notices may not reflect the result of this installation.\n\nIf the boot loader update was deferred, restart Windows, run VeraCrypt Repair/Reinstall, then restart Windows again.</entry>
-    <entry lang="en" key="BOOT_LOADER_FINGERPRINT_UPDATE_PENDING">A boot loader update is pending or unconfirmed. This can explain a fingerprint mismatch, but it does not rule out tampering. If you initiated the update, restart Windows, run VeraCrypt Repair/Reinstall, then restart Windows again. If this warning persists, follow the security guidance above.</entry>
+    <entry lang="en" key="SETUP_RECOVERY_NOTICE_FAILED">Paladin Crypt could not update the saved recovery guidance. Installation will continue. Saved notices may not reflect the result of this installation.\n\nIf the boot loader update was deferred, restart Windows, run Paladin Crypt Repair/Reinstall, then restart Windows again.</entry>
+    <entry lang="en" key="BOOT_LOADER_FINGERPRINT_UPDATE_PENDING">A boot loader update is pending or unconfirmed. This can explain a fingerprint mismatch, but it does not rule out tampering. If you initiated the update, restart Windows, run Paladin Crypt Repair/Reinstall, then restart Windows again. If this warning persists, follow the security guidance above.</entry>
   </localization>
   <xs:schema attributeFormDefault="unqualified" elementFormDefault="qualified" xmlns:xs="http://www.w3.org/2001/XMLSchema">
     <xs:element name="VeraCrypt">

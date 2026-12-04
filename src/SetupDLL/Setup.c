@@ -542,7 +542,7 @@ static void LogSetupEvent (const wstring &message, eMSILogLevel level)
 	if (source)
 	{
 		WORD type = level == MSI_ERROR_LEVEL ? EVENTLOG_ERROR_TYPE : EVENTLOG_WARNING_TYPE;
-		LPCWSTR strings[] = { L"VeraCrypt MSI", message.c_str () };
+		LPCWSTR strings[] = { L"Paladin Crypt MSI", message.c_str () };
 		ReportEventW (source, type, 0, 0xC0000000 + type, NULL, ARRAYSIZE (strings), 0, strings, NULL);
 		DeregisterEventSource (source);
 	}
@@ -588,7 +588,7 @@ void MSILog(MSIHANDLE hInstall, eMSILogLevel level, const wchar_t* zcFormat, ...
 
     PMSIHANDLE hRecord = MsiCreateRecord(1);
     // field 0 is the template
-    MsiRecordSetString(hRecord, 0, (level == MSI_INFO_LEVEL) ? L"VeraCryptCustomAction_INFO: [1]" : ((level == MSI_WARNING_LEVEL) ? L"VeraCryptCustomAction_WARNING: [1]" : L"VeraCryptCustomAction_ERROR: [1]"));
+    MsiRecordSetString(hRecord, 0, (level == MSI_INFO_LEVEL) ? L"PaladinCryptCustomAction_INFO: [1]" : ((level == MSI_WARNING_LEVEL) ? L"PaladinCryptCustomAction_WARNING: [1]" : L"PaladinCryptCustomAction_ERROR: [1]"));
     // field 1, to be placed in [1] placeholder
     MsiRecordSetString(hRecord, 1, wszMessage.c_str());
     // send message to running installer
@@ -608,14 +608,14 @@ static void MSILogAndShowMessage (MSIHANDLE hInstall, eMSILogLevel level, const 
 #ifdef TEST_HARNESS
     if (!hInstall)
     {
-        MessageBox(NULL, wszMessage.c_str(), L"VeraCrypt", 0);
+        MessageBox(NULL, wszMessage.c_str(), L"Paladin Crypt", 0);
         return;
     }
 #endif
 
 	PMSIHANDLE hRecord0 = MsiCreateRecord(1);
     // field 0 is the template
-    MsiRecordSetString(hRecord0, 0, (level == MSI_INFO_LEVEL) ? L"VeraCryptCustomAction_INFO: [1]" : ((level == MSI_WARNING_LEVEL) ? L"VeraCryptCustomAction_WARNING: [1]" : L"VeraCryptCustomAction_ERROR: [1]"));
+    MsiRecordSetString(hRecord0, 0, (level == MSI_INFO_LEVEL) ? L"PaladinCryptCustomAction_INFO: [1]" : ((level == MSI_WARNING_LEVEL) ? L"PaladinCryptCustomAction_WARNING: [1]" : L"PaladinCryptCustomAction_ERROR: [1]"));
     // field 1, to be placed in [1] placeholder
     MsiRecordSetString(hRecord0, 1, wszMessage.c_str());
     // send message to running installer
@@ -671,7 +671,7 @@ static void MSILogException (MSIHANDLE hInstaller, const Exception &exception)
 	else if (const ParameterIncorrect *parameterError = dynamic_cast<const ParameterIncorrect *> (&exception))
 		message = AppendSrcPos (L"Parameter incorrect.", parameterError->SrcPos);
 	else
-		message = L"VeraCrypt operation failed with an unexpected exception.";
+		message = L"Paladin Crypt operation failed with an unexpected exception.";
 	MSILog (hInstaller, MSI_WARNING_LEVEL, L"%s", message.c_str ());
 }
 
@@ -1442,7 +1442,7 @@ static void SetSystemRestorePoint_Dll (MSIHANDLE hInstaller, BOOL finalize)
 		RestPtInfo.dwEventType = BEGIN_SYSTEM_CHANGE;
 		RestPtInfo.dwRestorePtType = bUninstall ? APPLICATION_UNINSTALL : APPLICATION_INSTALL | DEVICE_DRIVER_INSTALL;
 		RestPtInfo.llSequenceNumber = 0;
-		StringCbCopyW (RestPtInfo.szDescription, sizeof(RestPtInfo.szDescription), bUninstall ? L"VeraCrypt uninstallation" : L"VeraCrypt installation");
+		StringCbCopyW (RestPtInfo.szDescription, sizeof(RestPtInfo.szDescription), bUninstall ? L"Paladin Crypt uninstallation" : L"Paladin Crypt installation");
 
 		if(!_SRSetRestorePoint (&RestPtInfo, &SMgrStatus))
 		{
@@ -1867,7 +1867,7 @@ BOOL DoRegUninstall_Dll (MSIHANDLE hInstaller, BOOL bRemoveDeprecated)
 		DeleteRegistryValue (regk, L"Paladin Crypt");
 
 		// The following is done by MSI, so we skip it
-		// DeleteRegistryKey (HKEY_LOCAL_MACHINE, L"Software\\Classes\\.hc");
+		// DeleteRegistryKey (HKEY_LOCAL_MACHINE, L"Software\\Classes\\.pcvol");
 
 		// enable the SE_TAKE_OWNERSHIP_NAME privilege for this operation
 		SetPrivilege (SE_TAKE_OWNERSHIP_NAME, TRUE);
@@ -1876,7 +1876,7 @@ BOOL DoRegUninstall_Dll (MSIHANDLE hInstaller, BOOL bRemoveDeprecated)
 		SearchAndDeleteRegistrySubString (HKEY_CLASSES_ROOT, L"Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache", L"PaladinCrypt", FALSE, NULL);
 
 		// clean other VeraCrypt entries from all users
-		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.hc", NULL, TRUE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.pcvol", NULL, TRUE, NULL);
 		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Persisted", L"PaladinCrypt", TRUE, NULL);
 		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartPage\\NewShortcuts", L"PaladinCrypt", TRUE, NULL);
 
@@ -2240,7 +2240,7 @@ static BOOL JoinPath(wchar_t *szPath, size_t cbPath, const wchar_t *szDirectory,
 
 static BOOL IsVersionedVeraCryptStartMenuFolderName(const wchar_t *szFolderName)
 {
-	const wchar_t szPrefix[] = L"VeraCrypt ";
+	const wchar_t szPrefix[] = L"Paladin Crypt ";
 	const wchar_t *szVersion = NULL;
 	BOOL bHasDigit = FALSE;
 	BOOL bHasDot = FALSE;
@@ -2316,7 +2316,7 @@ static void CleanupVersionedVeraCryptStartMenuFolder(MSIHANDLE hInstaller, const
 	{
 		L"PaladinCrypt.lnk",
 		L"PaladinCryptExpander.lnk",
-		L"VeraCrypt Website.url",
+		L"Paladin Crypt Website.url",
 		L"VeraCrypt User's Guide.lnk",
 		L"VeraCrypt User Guide.lnk",
 		L"Uninstall PaladinCrypt.lnk"
@@ -2334,7 +2334,7 @@ static void CleanupVersionedVeraCryptStartMenuFolder(MSIHANDLE hInstaller, const
 		DWORD dwError = GetLastError();
 		if (dwError == ERROR_DIR_NOT_EMPTY)
 		{
-			MSILog(hInstaller, MSI_INFO_LEVEL, L"Obsolete Start Menu folder '%s' was left in place because it contains non-VeraCrypt items", szFolderPath);
+			MSILog(hInstaller, MSI_INFO_LEVEL, L"Obsolete Start Menu folder '%s' was left in place because it contains non-Paladin Crypt items", szFolderPath);
 		}
 		else if (dwError != ERROR_FILE_NOT_FOUND && dwError != ERROR_PATH_NOT_FOUND)
 		{
@@ -2352,7 +2352,7 @@ static void CleanupVersionedVeraCryptStartMenuFoldersInRoot(MSIHANDLE hInstaller
 	if (!szProgramMenuFolder || szProgramMenuFolder[0] == L'\0')
 		return;
 
-	if (!JoinPath(szSearchPath, sizeof(szSearchPath), szProgramMenuFolder, L"VeraCrypt *"))
+	if (!JoinPath(szSearchPath, sizeof(szSearchPath), szProgramMenuFolder, L"Paladin Crypt *"))
 	{
 		MSILog(hInstaller, MSI_WARNING_LEVEL, L"Could not build obsolete Start Menu folder search path for '%s'", szProgramMenuFolder);
 		return;
@@ -2584,7 +2584,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PreInstall(MSIHANDLE hInstaller)
 	//		Therefore, we set the values in RegKeys that are volatile.
 	if (bOK)
 	{
-		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
+		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
 		{
 			RegSetValueEx (hkey, L"Silent", 0, REG_DWORD, (const BYTE*)(&Silent), sizeof(BOOL));
 			RegSetValueEx (hkey, L"bUninstall", 0, REG_DWORD, (const BYTE*)(&bUninstall), sizeof(BOOL));
@@ -2755,7 +2755,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostInstall(MSIHANDLE hInstaller)
 	}
 
 	//	Read RegKeys previously setup by PreInstall
-	if (RegOpenKeyExW (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, KEY_READ, &hkey) == ERROR_SUCCESS)
+	if (RegOpenKeyExW (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, KEY_READ, &hkey) == ERROR_SUCCESS)
 	{
 		DWORD cbValue = sizeof(DWORD);
 		DWORD dwValue = 0;
@@ -3261,7 +3261,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostInstall(MSIHANDLE hInstaller)
 		}
 		bPromptTutorial = FALSE;
 
-		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
+		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
 		{
 			RegSetValueEx (hkey, L"Silent", 0, REG_DWORD, (const BYTE*)(&Silent), sizeof(BOOL));
 			RegSetValueEx (hkey, L"bUninstall", 0, REG_DWORD, (const BYTE*)(&bUninstall), sizeof(BOOL));
@@ -3501,7 +3501,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PreUninstall(MSIHANDLE hInstaller)
 		//		which do not have access to the active .msi database and do not recognize any Windows Installer properties. 
 		//		They can access only the information that has been written into the execution script (CustomActionData).
 		//		Therefore, we set the values in RegKeys that are volatile.
-		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
+		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
 		{
 			RegSetValueEx (hkey, L"Silent", 0, REG_DWORD, (const BYTE*)(&Silent), sizeof(BOOL));
 			RegSetValueEx (hkey, L"bUninstall", 0, REG_DWORD, (const BYTE*)(&bUninstall), sizeof(BOOL));
@@ -3653,7 +3653,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostUninstall(MSIHANDLE hInstaller)
 	}
 
 	//	Read RegKeys previously setup by PreInstall
-	if (RegOpenKeyExW (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, KEY_READ, &hkey) == ERROR_SUCCESS)
+	if (RegOpenKeyExW (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, KEY_READ, &hkey) == ERROR_SUCCESS)
 	{
 		DWORD cbValue = sizeof(DWORD);
 		DWORD dwValue = 0;
@@ -3825,7 +3825,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostUninstall(MSIHANDLE hInstaller)
 		//		which do not have access to the active .msi database and do not recognize any Windows Installer properties. 
 		//		They can access only the information that has been written into the execution script (CustomActionData).
 		//		Therefore, we set the values in RegKeys that are volatile.
-		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
+		if (RegCreateKeyEx (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, NULL, REG_OPTION_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) == ERROR_SUCCESS)
 		{
 			RegSetValueEx (hkey, L"Silent", 0, REG_DWORD, (const BYTE*)(&Silent), sizeof(BOOL));
 			RegSetValueEx (hkey, L"bUninstall", 0, REG_DWORD, (const BYTE*)(&bUninstall), sizeof(BOOL));
@@ -3933,7 +3933,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_DoChecks(MSIHANDLE hInstaller)
 	}
 
 	//	Read RegKeys previously setup by Pre/Post-Install
-	if (RegOpenKeyExW (HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt\\Values", 0, KEY_READ, &hkey) == ERROR_SUCCESS)
+	if (RegOpenKeyExW (HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt\\Values", 0, KEY_READ, &hkey) == ERROR_SUCCESS)
 	{
 		DWORD cbValue = sizeof(DWORD);
 		DWORD dwValue = 0;
@@ -4029,7 +4029,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_DoChecks(MSIHANDLE hInstaller)
 	}
 
 	//	Remove volatile regkeys
-	SHDeleteKey(HKEY_LOCAL_MACHINE, L"Software\\.VeraCrypt");
+	SHDeleteKey(HKEY_LOCAL_MACHINE, L"Software\\.PaladinCrypt");
 
 end:
 	MSILog(hInstaller, MSI_INFO_LEVEL, L"End VC_CustomAction_DoChecks");

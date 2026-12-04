@@ -42,12 +42,12 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "AM Crypto"
-            VALUE "FileDescription", "VeraCrypt Portable"
+            VALUE "CompanyName", "Paladin Business Consulting"
+            VALUE "FileDescription", "Paladin Crypt Portable"
             VALUE "FileVersion", "1.27.0"
-            VALUE "LegalTrademarks", "VeraCrypt"
+            VALUE "LegalTrademarks", "Paladin Crypt"
             VALUE "OriginalFilename", "PaladinCrypt Portable.exe"
-            VALUE "ProductName", "VeraCrypt"
+            VALUE "ProductName", "Paladin Crypt"
             VALUE "ProductVersion", "1.27.0"
         END
     END
@@ -137,7 +137,7 @@ END
 
 IDD_INSTL_DLG DIALOGEX 0, 0, 374, 231
 STYLE DS_SETFONT | DS_SETFOREGROUND | DS_FIXEDSYS | DS_CENTER | WS_MINIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "VeraCrypt Portable Wizard"
+CAPTION "Paladin Crypt Portable Wizard"
 CLASS "PaladinCryptCustomDlg"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
 BEGIN
@@ -151,7 +151,7 @@ BEGIN
     CONTROL         "",IDC_SETUP_WIZARD_GFX_AREA,"Static",SS_GRAYRECT | NOT WS_VISIBLE,0,0,378,36,WS_EX_TRANSPARENT | WS_EX_STATICEDGE
     CONTROL         "",IDC_HR_BOTTOM,"Static",SS_ETCHEDHORZ,67,204,306,1,WS_EX_STATICEDGE
     CONTROL         "",IDC_HR,"Static",SS_ETCHEDHORZ,0,35,399,1,WS_EX_STATICEDGE
-    LTEXT           "VeraCrypt Portable",IDC_STATIC,4,200,62,8,WS_DISABLED
+    LTEXT           "Paladin Crypt Portable",IDC_STATIC,4,200,62,8,WS_DISABLED
     LTEXT           "",IDC_BOX_INFO,18,18,317,13,0,WS_EX_TRANSPARENT
     LTEXT           "",IDC_MAIN_CONTENT_CANVAS,0,36,374,164
     LTEXT           "",IDC_POS_BOX,14,42,346,155,0,WS_EX_TRANSPARENT
@@ -187,7 +187,7 @@ END
 
 IDD_INSTALL_LANGUAGE DIALOGEX 0, 0, 213, 87
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "VeraCrypt Setup Wizard"
+CAPTION "Paladin Crypt Setup Wizard"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "OK",IDOK,102,66,50,14

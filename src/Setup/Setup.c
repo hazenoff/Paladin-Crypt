@@ -1272,7 +1272,7 @@ BOOL DoRegInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bInstallType)
 				    0, NULL, REG_OPTION_NON_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) != ERROR_SUCCESS)
 			goto error;
 
-		StringCbCopyW (szTmp, sizeof(szTmp), L"VeraCrypt Volume");
+		StringCbCopyW (szTmp, sizeof(szTmp), L"Paladin Crypt Volume");
 		if (RegSetValueEx (hkey, L"", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 			goto error;
 
@@ -1311,7 +1311,7 @@ BOOL DoRegInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bInstallType)
 		RegCloseKey (hkey);
 		hkey = 0;
 
-		key = L"Software\\Classes\\.hc";
+		key = L"Software\\Classes\\.pcvol";
 		BOOL typeClassChanged = TRUE;
 		wchar_t typeClass[256];
 		DWORD typeClassSize = sizeof (typeClass);
@@ -1360,7 +1360,7 @@ BOOL DoRegInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bInstallType)
 	if (RegSetValueEx (hkey, L"DisplayVersion", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 		goto error;
 
-	StringCbCopyW (szTmp, sizeof(szTmp), L"VeraCrypt");
+	StringCbCopyW (szTmp, sizeof(szTmp), L"Paladin Crypt");
 	if (RegSetValueEx (hkey, L"DisplayName", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 		goto error;
 
@@ -1482,7 +1482,7 @@ BOOL DoRegUninstall (HWND hwndDlg, BOOL bRemoveDeprecated)
 		GetStartupRegKeyName (regk, sizeof(regk));
 		DeleteRegistryValue (regk, L"Paladin Crypt");
 
-		DeleteRegistryKey (HKEY_LOCAL_MACHINE, L"Software\\Classes\\.hc");
+		DeleteRegistryKey (HKEY_LOCAL_MACHINE, L"Software\\Classes\\.pcvol");
 
 		// enable the SE_TAKE_OWNERSHIP_NAME privilege for this operation
 		SetPrivilege (SE_TAKE_OWNERSHIP_NAME, TRUE);
@@ -1491,7 +1491,7 @@ BOOL DoRegUninstall (HWND hwndDlg, BOOL bRemoveDeprecated)
 		SearchAndDeleteRegistrySubString (HKEY_CLASSES_ROOT, L"Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache", L"PaladinCrypt", FALSE, NULL);
 
 		// clean other VeraCrypt entries from all users
-		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.hc", NULL, TRUE, NULL);
+		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.pcvol", NULL, TRUE, NULL);
 		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Persisted", L"PaladinCrypt", TRUE, NULL);
 		SearchAndDeleteRegistrySubString (HKEY_USERS, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartPage\\NewShortcuts", L"PaladinCrypt", TRUE, NULL);
 
@@ -1816,7 +1816,7 @@ static void LogSetupWarning (const wchar_t *message)
 	HANDLE source = RegisterEventSourceW (NULL, TC_SYSTEM_FAVORITES_SERVICE_NAME);
 	if (source)
 	{
-		LPCWSTR strings[] = { L"VeraCrypt EXE Setup", message };
+		LPCWSTR strings[] = { L"Paladin Crypt EXE Setup", message };
 		ReportEventW (source, EVENTLOG_WARNING_TYPE, 0, 0xC0000000 + EVENTLOG_WARNING_TYPE,
 			NULL, ARRAYSIZE (strings), 0, strings, NULL);
 		DeregisterEventSource (source);
@@ -1905,7 +1905,7 @@ BOOL UpgradeBootLoader (HWND hwndDlg)
 					bUpdateRescueDisk = TRUE;
 				wchar_t message[512];
 				StringCchPrintfW (message, ARRAYSIZE (message),
-					L"EXE boot loader update deliberately deferred; no loader write was attempted. Service readiness error=0x%.8X, stop error=0x%.8X, executable replacement or pending-copy cleanup error=0x%.8X. ERROR_NOT_READY can mean the operation was not reached. Restart Windows, then run VeraCrypt Repair/Reinstall.",
+					L"EXE boot loader update deliberately deferred; no loader write was attempted. Service readiness error=0x%.8X, stop error=0x%.8X, executable replacement or pending-copy cleanup error=0x%.8X. ERROR_NOT_READY can mean the operation was not reached. Restart Windows, then run Paladin Crypt Repair/Reinstall.",
 					ServiceUpdateError, ServiceStopError, ServiceExecutableError);
 				LogSetupWarning (message);
 				if (ServiceUpdateError == ERROR_SUCCESS_REBOOT_REQUIRED)
@@ -2003,7 +2003,7 @@ BOOL DoShortcutsUninstall (HWND hwndDlg, wchar_t *szDestDir)
 	if (StatDeleteFile (szTmp2, FALSE) == FALSE)
 		goto error;
 
-	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt Website.url");
+	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\Paladin Crypt Website.url");
 	RemoveMessage (hwndDlg, szTmp2);
 	if (StatDeleteFile (szTmp2, FALSE) == FALSE)
 		goto error;
@@ -2104,7 +2104,7 @@ BOOL DoShortcutsInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bProgGroup, BOOL
 		if (CreateLink (szTmp, L"", szTmp2, NULL, -1) != S_OK)
 			goto error;
 
-		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt Website.url");
+		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\Paladin Crypt Website.url");
 		IconMessage (hwndDlg, szTmp2);
 		f = _wfopen (szTmp2, L"w");
 		if (f)
@@ -2254,7 +2254,7 @@ static void SetSystemRestorePoint (HWND hwndDlg, BOOL finalize)
 		RestPtInfo.dwEventType = BEGIN_SYSTEM_CHANGE;
 		RestPtInfo.dwRestorePtType = bUninstall ? APPLICATION_UNINSTALL : APPLICATION_INSTALL | DEVICE_DRIVER_INSTALL;
 		RestPtInfo.llSequenceNumber = 0;
-		StringCbCopyW (RestPtInfo.szDescription, sizeof(RestPtInfo.szDescription), bUninstall ? L"VeraCrypt uninstallation" : L"VeraCrypt installation");
+		StringCbCopyW (RestPtInfo.szDescription, sizeof(RestPtInfo.szDescription), bUninstall ? L"Paladin Crypt uninstallation" : L"Paladin Crypt installation");
 
 		if(!_SRSetRestorePoint (&RestPtInfo, &SMgrStatus))
 		{
@@ -2333,7 +2333,7 @@ void DoUninstall (void *arg)
 			DoServiceUninstall (hwndDlg, L"PaladinCryptService");
 
 			GetTempPath (ARRAYSIZE (temp), temp);
-			StringCbPrintfW (UninstallBatch, sizeof (UninstallBatch), L"%sVeraCrypt-Uninstall.bat", temp);
+			StringCbPrintfW (UninstallBatch, sizeof (UninstallBatch), L"%sPaladinCrypt-Uninstall.bat", temp);
 
 			UninstallBatch [ARRAYSIZE(UninstallBatch)-1] = 0;
 
@@ -2963,9 +2963,9 @@ int WINAPI wWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, wchar_t *lpsz
 	}
 
 #ifdef PORTABLE
-	lpszTitle = L"VeraCrypt Portable";
+	lpszTitle = L"Paladin Crypt Portable";
 #else
-	lpszTitle = L"VeraCrypt Setup";
+	lpszTitle = L"Paladin Crypt Setup";
 #endif
 	/* Call InitApp to initialize the common code */
 	InitApp (hInstance, NULL);
@@ -3022,9 +3022,9 @@ int WINAPI wWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, wchar_t *lpsz
 			else if (!bDevm)
 			{
 #ifndef PORTABLE
-				MessageBox (NULL, L"Error: This installer file does not contain any compressed files.\n\nTo create a self-extracting installation package (with embedded compressed files), run:\n\"PaladinCrypt Setup.exe\" /p", L"VeraCrypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+				MessageBox (NULL, L"Error: This installer file does not contain any compressed files.\n\nTo create a self-extracting installation package (with embedded compressed files), run:\n\"PaladinCrypt Setup.exe\" /p", L"Paladin Crypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
 #else
-				MessageBox (NULL, L"Error: This portable installer file does not contain any compressed files.\n\nTo create a self-extracting portable installation package (with embedded compressed files), run:\n\"PaladinCrypt Portable.exe\" /p", L"VeraCrypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+				MessageBox (NULL, L"Error: This portable installer file does not contain any compressed files.\n\nTo create a self-extracting portable installation package (with embedded compressed files), run:\n\"PaladinCrypt Portable.exe\" /p", L"Paladin Crypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
 #endif
 				exit (1);
 			}

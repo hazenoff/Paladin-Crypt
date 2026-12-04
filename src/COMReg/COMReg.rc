@@ -43,12 +43,12 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "AM Crypto"
-            VALUE "FileDescription", "VeraCrypt COMReg"
+            VALUE "CompanyName", "Paladin Business Consulting"
+            VALUE "FileDescription", "Paladin Crypt COMReg"
             VALUE "FileVersion", "1.27.0"
-            VALUE "LegalTrademarks", "VeraCrypt"
+            VALUE "LegalTrademarks", "Paladin Crypt"
             VALUE "OriginalFilename", "PaladinCrypt COMReg.exe"
-            VALUE "ProductName", "VeraCrypt"
+            VALUE "ProductName", "Paladin Crypt"
             VALUE "ProductVersion", "1.27.0"
         END
     END

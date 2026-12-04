@@ -553,11 +553,11 @@ static void localcleanup (void)
 static BOOL CALLBACK BroadcastSysEncCfgUpdateCallb (HWND hwnd, LPARAM lParam)
 {
 	LONG_PTR userDataVal = GetWindowLongPtrW (hwnd, GWLP_USERDATA);
-	if ((userDataVal == (LONG_PTR) 'VERA') || (userDataVal == (LONG_PTR) 'TRUE')) // Prior to 1.0e, 'TRUE' was used for VeraCrypt dialogs
+	if (userDataVal == (LONG_PTR) TC_DLG_WINDOW_MARKER) // Paladin Crypt: own marker; never match VeraCrypt ('VERA') or TrueCrypt ('TRUE') windows
 	{
 		wchar_t name[1024] = { 0 };
 		GetWindowText (hwnd, name, ARRAYSIZE (name) - 1);
-		if (hwnd != MainDlg && wcsstr (name, L"VeraCrypt"))
+		if (hwnd != MainDlg && wcsstr (name, L"Paladin Crypt"))
 		{
 			PostMessage (hwnd, TC_APPMSG_SYSENC_CONFIG_UPDATE, 0, 0);
 		}

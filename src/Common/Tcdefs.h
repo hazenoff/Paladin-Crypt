@@ -56,8 +56,10 @@ extern unsigned short _rotl16(unsigned short value, unsigned char shift);
 #include <stddef.h>
 #endif
 
-#define TC_APP_NAME						"VeraCrypt"
+#define TC_APP_NAME						"Paladin Crypt"
 #define TC_EXE_BASENAME					"PaladinCrypt"	/* main binary base name (PaladinCrypt.exe); TC_APP_NAME stays the display name */
+#define TC_BOOT_LOADER_SIGNATURE		"VeraCrypt"	/* string inside the unchanged MBR/DCS boot loaders; never the display name */
+#define TC_DLG_WINDOW_MARKER			'PLDN'	/* GWLP_USERDATA tag on our dialogs (VeraCrypt uses 'VERA'); instance detection must not see VeraCrypt windows */
 
 // Version displayed to user 
 #define VERSION_STRING					"1.27.0"
@@ -425,12 +427,12 @@ void EraseMemory (void *memory, int size);
 #define TC_RELEASE_DATE_WSTR1(x)		TC_RELEASE_DATE_WSTR2(#x)
 #define TC_RELEASE_DATE_WSTR(x)		TC_RELEASE_DATE_WSTR1(x)
 
-#define TC_STR_RELEASED_BY L"Released by AM Crypto on " TC_RELEASE_DATE_MONTH_NAME(TC_RELEASE_DATE_MONTH) L" " TC_RELEASE_DATE_WSTR(TC_RELEASE_DATE_DAY) L", " TC_RELEASE_DATE_WSTR(TC_RELEASE_DATE_YEAR)
+#define TC_STR_RELEASED_BY L"Released by Paladin Business Consulting on " TC_RELEASE_DATE_MONTH_NAME(TC_RELEASE_DATE_MONTH) L" " TC_RELEASE_DATE_WSTR(TC_RELEASE_DATE_DAY) L", " TC_RELEASE_DATE_WSTR(TC_RELEASE_DATE_YEAR)
 
 #define MAX_URL_LENGTH	2084 /* Internet Explorer limit. Includes the terminating null character. */
 
-#define TC_HOMEPAGE L"https://amcrypto.jp"
-#define TC_APPLINK L"https://veracrypt.jp"
+#define TC_HOMEPAGE L"https://github.com/hazenoff/Paladin-Crypt"
+#define TC_APPLINK L"https://github.com/hazenoff/Paladin-Crypt"
 
 enum
 {

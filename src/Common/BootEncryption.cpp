@@ -2181,7 +2181,7 @@ namespace VeraCrypt
 			device.SeekAt (0);
 			device.Read (mbr, sizeof (mbr));
 
-			if (!BufferContainsString (mbr, sizeof (mbr), TC_APP_NAME)
+			if (!BufferContainsString (mbr, sizeof (mbr), TC_BOOT_LOADER_SIGNATURE)
 				|| BE16 (*(uint16 *) (mbr + TC_BOOT_SECTOR_VERSION_OFFSET)) != VERSION_NUM)
 			{
 				return;
@@ -4258,9 +4258,9 @@ namespace VeraCrypt
 
 	static bool BufferHasVeraCryptBootLoaderPattern (const std::vector<uint8>& fileContent)
 	{
-		const wchar_t* appName = _T(TC_APP_NAME);
+		const wchar_t* appName = _T(TC_BOOT_LOADER_SIGNATURE);
 		return BufferHasPattern (fileContent.data (), fileContent.size (), appName, wcslen (appName) * sizeof (wchar_t))
-			|| BufferHasPattern (fileContent.data (), fileContent.size (), TC_APP_NAME, strlen (TC_APP_NAME));
+			|| BufferHasPattern (fileContent.data (), fileContent.size (), TC_BOOT_LOADER_SIGNATURE, strlen (TC_BOOT_LOADER_SIGNATURE));
 	}
 
 	bool EfiBoot::IsVeraCryptBootLoader (const wchar_t* name)
@@ -5413,7 +5413,7 @@ namespace VeraCrypt
 						EfiBootInst.RenameFile (szStdEfiBootloader, szBackupEfiBootloader, TRUE);
 						EfiBootInst.SaveFile(szStdEfiBootloader, dcsBootImg, sizeDcsBoot);
 					}
-					if (	((loaderSize <= 32768) && BufferHasPattern (bootLoaderBuf.data (), (size_t) loaderSize, _T(TC_APP_NAME), strlen (TC_APP_NAME) * 2))
+					if (	((loaderSize <= 32768) && BufferHasPattern (bootLoaderBuf.data (), (size_t) loaderSize, _T(TC_BOOT_LOADER_SIGNATURE), strlen (TC_BOOT_LOADER_SIGNATURE) * 2))
 						)
 					{
 						EfiBootInst.SaveFile(szStdEfiBootloader, dcsBootImg, sizeDcsBoot);
@@ -5461,7 +5461,7 @@ namespace VeraCrypt
 				device.SeekAt (0);
 				device.Read (mbr, sizeof (mbr));
 
-				if (preserveUserConfig && BufferContainsString (mbr, sizeof (mbr), TC_APP_NAME))
+				if (preserveUserConfig && BufferContainsString (mbr, sizeof (mbr), TC_BOOT_LOADER_SIGNATURE))
 				{
 					uint16 version = BE16 (*(uint16 *) (mbr + TC_BOOT_SECTOR_VERSION_OFFSET));
 					if (version != 0)
@@ -5484,7 +5484,7 @@ namespace VeraCrypt
 				// perform actual write only if content is different and either we are not in PostOOBE mode or the MBR contains VeraCrypt/Windows signature.
 				// this last check is done to avoid interfering with multi-boot configuration where MBR belongs to a boot manager like Grub
 				bool writeMbr = memcmp (mbr, bootLoaderBuf, TC_MAX_MBR_BOOT_CODE_SIZE)
-					&& (!PostOOBEMode || BufferContainsString (mbr, sizeof (mbr), TC_APP_NAME) || IsWindowsMBR (mbr, sizeof (mbr)));
+					&& (!PostOOBEMode || BufferContainsString (mbr, sizeof (mbr), TC_BOOT_LOADER_SIGNATURE) || IsWindowsMBR (mbr, sizeof (mbr)));
 				bool writeLoader = !PostOOBEMode;
 
 				if (writeMbr && PostOOBEMode)
@@ -5499,7 +5499,7 @@ namespace VeraCrypt
 
 					if (!BootSectorMatchesLoader (bootLoaderBuf, diskLoader.data (), diskLoader.size ()))
 					{
-						if (BufferContainsString (mbr, sizeof (mbr), TC_APP_NAME)
+						if (BufferContainsString (mbr, sizeof (mbr), TC_BOOT_LOADER_SIGNATURE)
 							&& BootSectorMatchesLoader (mbr, diskLoader.data (), diskLoader.size ()))
 						{
 							// Keep the complete loader on the disk until the installer, Repair or a
@@ -6387,7 +6387,7 @@ namespace VeraCrypt
 			}
 			else
 			{
-				if (BufferHasPattern (bootLoaderBuf.data (), bootLoaderBuf.size (), _T(TC_APP_NAME), wcslen (_T(TC_APP_NAME)) * 2))
+				if (BufferHasPattern (bootLoaderBuf.data (), bootLoaderBuf.size (), _T(TC_BOOT_LOADER_SIGNATURE), wcslen (_T(TC_BOOT_LOADER_SIGNATURE)) * 2))
 				{
 					if (AskWarnNoYes ("TC_BOOT_LOADER_ALREADY_INSTALLED", ParentWindow) == IDNO)
 						throw UserAbort (SRC_POS);
@@ -6436,9 +6436,9 @@ namespace VeraCrypt
 				throw ParameterIncorrect (SRC_POS);
 
 			// Prevent TrueCrypt loader from being backed up
-			for (size_t i = 0; i < sizeof (bootLoaderBuf) - strlen (TC_APP_NAME); ++i)
+			for (size_t i = 0; i < sizeof (bootLoaderBuf) - strlen (TC_BOOT_LOADER_SIGNATURE); ++i)
 			{
-				if (memcmp (bootLoaderBuf + i, TC_APP_NAME, strlen (TC_APP_NAME)) == 0)
+				if (memcmp (bootLoaderBuf + i, TC_BOOT_LOADER_SIGNATURE, strlen (TC_BOOT_LOADER_SIGNATURE)) == 0)
 				{
 					if (!ParentWindow) throw ErrorException ("TC_BOOT_LOADER_ALREADY_INSTALLED", SRC_POS);
 					if (AskWarnNoYes ("TC_BOOT_LOADER_ALREADY_INSTALLED", ParentWindow) == IDNO)
@@ -6908,7 +6908,7 @@ namespace VeraCrypt
 			throw_sys_if (!service);
 
 			SERVICE_DESCRIPTION description;
-			description.lpDescription = L"Mounts VeraCrypt system favorite volumes.";
+			description.lpDescription = L"Mounts Paladin Crypt system favorite volumes.";
 			ChangeServiceConfig2 (service, SERVICE_CONFIG_DESCRIPTION, &description);
 
 			// start the service immediatly if it already existed before
