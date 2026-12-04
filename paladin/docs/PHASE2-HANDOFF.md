@@ -41,6 +41,37 @@ Lesson (recorded): a hand-written ML-DSA prototype (guessed siglen argument) seg
 test. Fixed by including each library's own header plus compile-time size asserts; never hand-declare
 third-party prototypes again.
 
+## 2.1 rebrand -- DONE (0.2.2, 2026-12-04), each category green on Windows CI before the next
+| Cat | What | Commit | CI run |
+|---|---|---|---|
+| 2.1a | kernel object names (\\Device\\PaladinCrypt..., mount-manager ID) | 07532d5 | 47413622831 |
+| 2.1b | service/driver/INF/cat names, filter registration; IDRIX-signed .sys removed | eba9e2d | 47414676723 |
+| 2.1c | registry keys, uninstall entry, MSI marker, file class, AppUserModelID | bbac214 | 47415651229 |
+| 2.1d | mutexes, window classes, messages; legacy service cleanup | 90c6e6f | 47416445781 |
+| 2.1e | binary names (exe/dll/msi/lnk, TargetNames, SDK lib) | 2737dce | 47417354497 |
+| CI | + Release|Win32 build (Setup/SetupDLL/COMReg/Portable are Win32-only) | c0a9ab6 | 47417913521 |
+| 2.1g | COM CLSID/IID/LIBID/AppID + ProgIDs; MSI UpgradeCodes + 729 component GUIDs (GUID-MAP.txt) | f3c7f04 | 47419070062 |
+| 2.1f | config/install/start-menu/traveler folders, Run value, cleanup; fixed 2.1e couplings; TC_EXE_BASENAME | 727f09c | 47420767018 |
+Guard: paladin/tools/check_rebrand.py (CI step; each block verified to FAIL on the pre-change tree).
+Coexistence hazards removed (each would have damaged an installed VeraCrypt): COM rgs ForceRemove of shared
+ProgIDs/CLSIDs; shared MSI UpgradeCode/component GUIDs; HKCU Run value overwrite; uninstall MuiCache cleanup
+matching 'VeraCrypt'; shared %APPDATA% config; legacy 'VeraCryptService' removal; driver filter/service names.
+Bugs caught by review, not by compile: Ntdriver filter search length 9 -> 12; Setup own-file wcsstr; Mount
+launching Format/Expander by composed name; TC_APP_NAME + '.exe' compositions.
+
+## 2.2 plan (next)
+1. Display name: TC_APP_NAME -> "Paladin Crypt", BUT first add TC_BOOT_LOADER_SIGNATURE "VeraCrypt" and use it
+   in BootEncryption.cpp MBR/DCS byte matches (loader binaries still say VeraCrypt).
+2. Window titles + instance detection together: Dlgcode.c wcsstr/wcscmp on titles (3614, 12372, 12395),
+   Tcformat.c 560 -- today a running VeraCrypt window counts as "another Paladin Crypt instance".
+3. .rc CAPTION/version resources (ProductName, FileDescription, CompanyName, LegalTrademarks), Language.xml
+   English strings, then Translations/*.xml (proper noun replace; keep URLs/credits; xml-schema root stays
+   with the loader).
+4. Docs/help names (User Guide .chm/.pdf), shortcuts 'Website.url', rescue disk names, file-type text,
+   default volume extension (.hc -> decide, e.g. .pcv).
+5. WiX: product Name/Manufacturer, shortcut names; add an MSI build to CI (WiX 3 on runner: UNVERIFIED).
+6. Remaining 'VeraCrypt' identifiers in code/comments: leave (attribution) unless user-visible.
+
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
 |---|---|---|
