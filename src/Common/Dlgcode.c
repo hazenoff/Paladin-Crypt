@@ -361,8 +361,8 @@ static BOOL IsKnownMSWHQLCertFingerprint (const unsigned char hashVal[64])
 #define WINDOWS_DIALOG_CLASS L"#32770"
 
 /* Custom class names */
-#define TC_DLG_CLASS L"VeraCryptCustomDlg"
-#define TC_SPLASH_CLASS L"VeraCryptSplashDlg"
+#define TC_DLG_CLASS L"PaladinCryptCustomDlg"
+#define TC_SPLASH_CLASS L"PaladinCryptSplashDlg"
 
 /* constant used by ChangeWindowMessageFilter calls */
 #ifndef MSGFLT_ADD
@@ -3312,12 +3312,12 @@ BOOL LaunchElevatedProcess (HWND hwndDlg, const wchar_t* szModPath, const wchar_
 	wcex.cbSize = sizeof(WNDCLASSEX); 
 	wcex.lpfnWndProc = (WNDPROC) NonInstallUacWndProc;
 	wcex.hInstance = hInst;
-	wcex.lpszClassName = L"VeraCrypt";
+	wcex.lpszClassName = L"PaladinCrypt";
 	RegisterClassExW (&wcex);
 
 	// A small transparent window is necessary to bring the new instance to foreground
 	hWnd = CreateWindowExW (WS_EX_TOOLWINDOW | WS_EX_LAYERED,
-		L"VeraCrypt", L"VeraCrypt", 0,
+		L"PaladinCrypt", L"VeraCrypt", 0,
 		GetSystemMetrics (SM_CXSCREEN)/2,
 		GetSystemMetrics (SM_CYSCREEN)/2,
 		1, 1, NULL, NULL, hInst, NULL);
@@ -9191,7 +9191,7 @@ BOOL GetPhysicalDriveStorageInformation(UINT nDriveNumber, STORAGE_ACCESS_ALIGNM
 
 // implementation of the generic wait dialog mechanism
 
-static UINT g_wmWaitDlg = ::RegisterWindowMessage(L"VeraCryptWaitDlgMessage");
+static UINT g_wmWaitDlg = ::RegisterWindowMessage(L"PaladinCryptWaitDlgMessage");
 #define WAIT_DLG_CANCEL_RETRY_TIMER_ID 1
 #define WAIT_DLG_CANCEL_RETRY_INTERVAL 250
 
@@ -9414,7 +9414,7 @@ void ShowWaitDialogEx(HWND hwnd, BOOL bUseHwndAsParent, WaitThreadProc callback,
 	}
 	else
 	{
-		const wchar_t *className = L"VeraCryptShowWaitDialogParent";
+		const wchar_t *className = L"PaladinCryptShowWaitDialogParent";
 		BOOL bIsForeground = FALSE;
 		HWND creatorWnd = hwnd? hwnd : MainDlg;
 		WaitDialogDisplaying = TRUE;
@@ -14201,7 +14201,7 @@ void EnableElevatedCursorChange (HWND parent)
 	// Create a transparent window to work around a UAC issue preventing change of the cursor
 	if (UacElevated)
 	{
-		const wchar_t *className = L"VeraCryptEnableElevatedCursorChange";
+		const wchar_t *className = L"PaladinCryptEnableElevatedCursorChange";
 		WNDCLASSEXW winClass;
 		HWND hWnd;
 
@@ -14937,7 +14937,7 @@ static unsigned int __stdcall SecureDesktopThread( LPVOID lpThreadParameter )
 	BOOL bNewDesktopSet = FALSE;
 	HDESK hSecureDesk;
 	DWORD desktopAccess = DESKTOP_CREATEMENU | DESKTOP_CREATEWINDOW | DESKTOP_READOBJECTS | DESKTOP_SWITCHDESKTOP | DESKTOP_WRITEOBJECTS;
-	const wchar_t *ownerClassName = L"VeraCryptSecureDesktopOwner";
+	const wchar_t *ownerClassName = L"PaladinCryptSecureDesktopOwner";
 	HWND hOwner = NULL;
 
 	hSecureDesk = CreateDesktop (pParam->szDesktopName, NULL, NULL, 0, desktopAccess, NULL);

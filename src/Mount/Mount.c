@@ -583,7 +583,7 @@ static void FreeMountFavoriteVolumeThreadParam (mountFavoriteVolumeThreadParam* 
 }
 
 
-const wchar_t* MainInitMutexName = L"Local\\VeraCryptMainInit_02B831C5_401D_4A0D_8CC5_98D2C4CEB5F2";
+const wchar_t* MainInitMutexName = L"Local\\PaladinCryptMainInit_02B831C5_401D_4A0D_8CC5_98D2C4CEB5F2";
 static HANDLE MainInitMutex = NULL;		/* Mutex for main dialog WM_INITDIALOG */
 static BOOL MainInitMutexAcquired = FALSE;	/* TRUE if the main window mutex has been acquired */
 static HANDLE TaskBarIconMutex = NULL;
@@ -11786,7 +11786,7 @@ BOOL TaskBarIconAdd (HWND hwnd)
 	// Only one icon may be created
 	if (TaskBarIconMutex != NULL) return TRUE;
 
-	TaskBarIconMutex = CreateMutex (NULL, TRUE, L"VeraCryptTaskBarIcon");
+	TaskBarIconMutex = CreateMutex (NULL, TRUE, L"PaladinCryptTaskBarIcon");
 	if (TaskBarIconMutex == NULL || GetLastError () == ERROR_ALREADY_EXISTS)
 	{
 		if (TaskBarIconMutex != NULL)

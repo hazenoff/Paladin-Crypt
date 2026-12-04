@@ -50,10 +50,10 @@ enum
 
 #define TC_APPLICATION_ID	L"Paladin.PaladinCrypt"
 
-#define TC_MUTEX_NAME_SYSENC				L"Global\\VeraCrypt System Encryption Wizard"
-#define TC_MUTEX_NAME_NONSYS_INPLACE_ENC	L"Global\\VeraCrypt In-Place Encryption Wizard"
-#define TC_MUTEX_NAME_APP_SETUP				L"Global\\VeraCrypt Setup"
-#define TC_MUTEX_NAME_DRIVER_SETUP			L"Global\\VeraCrypt Driver Setup"
+#define TC_MUTEX_NAME_SYSENC				L"Global\\Paladin Crypt System Encryption Wizard"
+#define TC_MUTEX_NAME_NONSYS_INPLACE_ENC	L"Global\\Paladin Crypt In-Place Encryption Wizard"
+#define TC_MUTEX_NAME_APP_SETUP				L"Global\\Paladin Crypt Setup"
+#define TC_MUTEX_NAME_DRIVER_SETUP			L"Global\\Paladin Crypt Driver Setup"
 
 #define IDC_ABOUT 0x7fff	/* ID for AboutBox on system menu in wm_user range */
 

@@ -76,5 +76,13 @@ hits = grep_src(old_reg, (".c", ".cpp", ".h", ".wxs"))
 check(not hits, "2.1c no VeraCrypt registry keys / file class / AppUserModelID (%s)" % (", ".join(hits[:5]) or "none"))
 check('#define TC_APPLICATION_ID\tL"Paladin.PaladinCrypt"' in text("src/Common/Dlgcode.h"), "2.1c TC_APPLICATION_ID = Paladin.PaladinCrypt")
 
+# ---- 2.1d named objects (mutexes, window classes, window messages) -- coexistence with a running VeraCrypt
+old_obj = re.compile(r'L"(?:Global|Local)\\\\VeraCrypt|"VeraCrypt(?:CustomDlg|SplashDlg|WaitDlgMessage|ShowWaitDialogParent|EnableElevatedCursorChange|SecureDesktopOwner|TaskBarIcon|Service)"|lpszClassName = L"VeraCrypt"')
+hits = grep_src(old_obj, (".c", ".cpp", ".h", ".rc"))
+check(not hits, "2.1d no VeraCrypt mutex/class/message names (%s)" % (", ".join(hits[:5]) or "none"))
+dl = text("src/Common/Dlgcode.c")
+check('#define TC_DLG_CLASS L"PaladinCryptCustomDlg"' in dl and 'L"PaladinCrypt", L"VeraCrypt", 0,' in dl, "2.1d dialog + UAC helper window classes renamed")
+# NOTE 2.2 coupling: Dlgcode.c finds other instances by window TITLE containing "VeraCrypt" (wcsstr); change with the titles.
+
 print("%s: %d failure(s)" % ("FAILED" if fails else "OK", len(fails)))
 sys.exit(1 if fails else 0)

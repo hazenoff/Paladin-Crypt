@@ -2330,7 +2330,7 @@ void DoUninstall (void *arg)
 			FILE *f;
 
 			// Deprecated service
-			DoServiceUninstall (hwndDlg, L"VeraCryptService");
+			DoServiceUninstall (hwndDlg, L"PaladinCryptService");
 
 			GetTempPath (ARRAYSIZE (temp), temp);
 			StringCbPrintfW (UninstallBatch, sizeof (UninstallBatch), L"%sVeraCrypt-Uninstall.bat", temp);
@@ -2469,7 +2469,7 @@ void DoInstall (void *arg)
 	UpdateProgressBarProc(50);
 
 	// Remove deprecated
-	DoServiceUninstall (hwndDlg, L"VeraCryptService");
+	DoServiceUninstall (hwndDlg, L"PaladinCryptService");
 
 	UpdateProgressBarProc(55);
 

@@ -2051,7 +2051,7 @@ BOOL DoUninstall_Dll (MSIHANDLE hInstaller, HWND hwndDlg)
 		else
 		{
 			// Deprecated service
-			DoServiceUninstall_Dll (hInstaller, hwndDlg, L"VeraCryptService");
+			DoServiceUninstall_Dll (hInstaller, hwndDlg, L"PaladinCryptService");
 		}
 	}
 
@@ -2565,7 +2565,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PreInstall(MSIHANDLE hInstaller)
 	}
 
 	// Remove deprecated
-	DoServiceUninstall_Dll (hInstaller, hwndDlg, L"VeraCryptService");
+	DoServiceUninstall_Dll (hInstaller, hwndDlg, L"PaladinCryptService");
 	
 	if (!SystemEncryptionUpdate)
 		DoRegUninstall_Dll (hInstaller, TRUE);
@@ -3740,7 +3740,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostUninstall(MSIHANDLE hInstaller)
 	else
 	{
 		// Deprecated service
-		DoServiceUninstall_Dll (hInstaller, hwndDlg, L"VeraCryptService");
+		DoServiceUninstall_Dll (hInstaller, hwndDlg, L"PaladinCryptService");
 	}
 
 	//	Last part of DoFilesInstall()
