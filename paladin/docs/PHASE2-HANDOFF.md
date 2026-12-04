@@ -1,0 +1,56 @@
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-04)
+
+## Phase 1 delivered (container, Linux-verified)
+| Item | Where | Evidence |
+|---|---|---|
+| Format spec draft 0.3 | docs/SPEC-FORMAT-v1.md | matches reference + C core |
+| Reference implementation | ref/pcref.py | tests/test_ref.py: 30 tests OK |
+| Golden vectors V1-V5 | vectors/ | check-vectors: 5/5 PASS (V1/V2 byte-exact re-seal) |
+| C core (modes P, P+K, K) | core/pc_*.c | tests/test_core.py: 25 tests OK (+V2 slow OK) |
+| Memory safety | tests/c/test_vectors.c | 9/9 PASS under ASan + UBSan |
+| Rebrand planner | tools/rebrand.py, docs/REBRAND-REPORT.md | report only; nothing rewritten yet |
+
+Not done in phase 1 (and why)
+- Rebrand applied: needs the Windows compiler to prove each category (regex classification; see report).
+- Signed headers in C: reference implements them; C returns PC_ERR_UNSUPPORTED. Needs ML-DSA-87 +
+  SLH-DSA vendored (mldsa-native / sphincs ref) -- phase 2.4.
+- Threefish-1024 / XChaCha20 data layers: ids reserved, keys derived; ciphers not implemented. L4 off.
+- Keyfile pool: callers pass a 64-byte keyfile hash; VeraCrypt's pool algorithm not yet wired.
+
+## Architecture decision (measured): KEM and Argon2id run in user mode, never in the driver
+`gcc -fstack-usage`: HQC-5 vect_mul 129,792 bytes of stack, hqc_pke_encrypt 43,600, ML-KEM indcpa_enc 19,200.
+The Windows x64 kernel stack is far smaller (UNVERIFIED-OWED: exact KERNEL_STACK_SIZE from WDK headers),
+so the driver must not decapsulate. VeraCrypt today sends the password to the driver, which derives keys
+in kernel (Ntvol.c -> ReadVolumeHeader). Paladin Crypt changes this for PQV1 volumes:
+
+1. Mount app (user mode, 1 MB+ thread stack) reads the 64 KiB region(s), calls pc_open_region.
+2. It derives data keys with pc_data_keys and sends {meta, data keys} to the driver in a new IOCTL
+   (TC_IOCTL_MOUNT_VOLUME_PQV), then wipes them. The driver only sets up the XTS cascade.
+3. Legacy VeraCrypt volumes keep the old path (password to driver) unchanged.
+4. Hidden-volume protection: the mount app opens the hidden region with the protection password in user
+   mode and sends the hidden data range to the driver (VeraCrypt sends the hidden password today).
+Risk to review: key material crosses the user/kernel boundary once per mount (VeraCrypt already holds
+the password in user mode). Lock the buffer (VirtualLock) and wipe on every path.
+
+## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
+| Step | Work | Gate |
+|---|---|---|
+| 2.0 | Build stock fork on Windows (src/VeraCrypt.sln) + run VeraCrypt's own self-test | builds, self-test passes |
+| 2.1 | rebrand apply: device-name, driver-service, registry, binary-name, mutex-class (one per commit) | compiles, installs side by side with VeraCrypt |
+| 2.2 | rebrand apply: product-string (UI + Translations); xml-schema with the language loader | UI shows Paladin Crypt |
+| 2.3 | Add paladin/core to Common.vcxproj (user-mode projects only), port test_vectors.c to a Win32 console test | same 9/9 PASS on Windows |
+| 2.4 | Vendor ML-DSA-87 + SLH-DSA; signed headers in C; Threefish-1024 layer + vectors | reference parity |
+| 2.5 | Format wizard: create PQV1 containers (P, P+K, K, hidden); key generation + key file format | create/open round trip |
+| 2.6 | Mount path per decision above (new IOCTL, driver cascade from supplied keys) | mount, read/write, hidden protection |
+| 2.7 | Data-area vectors: C XTS cascade vs reference (add XTS to pcref via VeraCrypt ciphers) | byte-exact |
+| 2.8 | Windows test script (test-first rule): create/mount/write/verify/dismount/tamper per mode, VM only | all PASS before any live machine |
+| 2.9 | Signing: EV cert + Partner Center for driver; Paladin-Sign for user-mode binaries | signed install on clean Win11 VM |
+
+## Push
+No push access from the session (GitHub not linked to Claude). The work is in the git bundle
+`paladin-crypt-phase1.bundle` (commits on top of f38c809). On your PC:
+```
+cd Paladin-Crypt
+git fetch <path>\paladin-crypt-phase1.bundle main:main
+git push origin main
+```

@@ -140,6 +140,10 @@ given the trusted signer public keys; both signatures must verify.
 | SIGNED + 1 keyslot | 132 + 16,150 + 34,451 = 50,733 | fits |
 | SIGNED + 2 keyslots | 66,883 | refused ("does not fit") |
 
+## 7a. Where the crypto runs (measured)
+KEM decapsulation and Argon2id run in user mode only. HQC-5 needs ~127 KB of stack (FV-PQC-0010), far beyond a
+kernel stack. The mount app opens the header and hands the driver derived data keys (docs/PHASE2-HANDOFF.md).
+
 ## 8. Compatibility and versioning
 - PQV reads legacy VeraCrypt headers (magic "VERA") through the existing code path; writes only PQV1.
 - "Upgrade volume" = rewrite header only (new salt, new MS wrap); data re-encryption needed only when the
