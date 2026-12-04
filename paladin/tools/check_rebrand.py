@@ -92,5 +92,15 @@ for proj, name in (("src/Mount/Mount.vcxproj", "PaladinCrypt"), ("src/Format/For
                    ("src/ExpandVolume/ExpandVolume.vcxproj", "PaladinCryptExpander"), ("src/SetupDLL/SetupDLL.vcxproj", "PaladinCryptSetup")):
     check(">%s</TargetName>" % name in text(proj), "2.1e %s TargetName %s" % (proj.split("/")[-1], name))
 
+# ---- 2.1g COM + MSI identity (CLSID/IID/LIBID/AppID, ProgIDs, MSI UpgradeCode, component GUIDs)
+old_guids = [l.split()[0] for l in text("paladin/docs/GUID-MAP.txt").splitlines() if l and not l.startswith("#")]
+check(len(old_guids) == 739, "2.1g GUID map has 739 entries (729 components + 2 UpgradeCodes + 8 COM)")
+blob = "\n".join(text(f).upper() for f in ("src/Mount/MainCom.idl", "src/Format/FormatCom.idl", "src/Setup/ComSetup.rgs",
+                  "src/SetupDLL/ComSetup.rgs", "src/Release/Setup Files/Product64.wxs", "src/Release/Setup Files/ProductARM64.wxs"))
+left = [g for g in old_guids if g in blob]
+check(not left, "2.1g no VeraCrypt GUIDs left in IDL/RGS/WiX (%s)" % (left[:3] or "none"))
+rgs_t = text("src/Setup/ComSetup.rgs") + text("src/SetupDLL/ComSetup.rgs")
+check(not re.search(r"\bVeraCrypt", rgs_t), "2.1g COM ProgIDs/AppId exe names are PaladinCrypt")
+
 print("%s: %d failure(s)" % ("FAILED" if fails else "OK", len(fails)))
 sys.exit(1 if fails else 0)

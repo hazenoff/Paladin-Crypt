@@ -14,14 +14,14 @@ import "wtypes.idl";
 import "..\Common\Password.h";
 
 [
-	uuid(56327DDA-F1A7-4e13-B128-520D129BDEF6),
+	uuid(A6E9AA08-3226-5150-A86F-79ABA9F9709E),
 	helpstring("VeraCrypt Format UAC Support Library"),
 	version(2.12)	// Update ComSetup.cpp when changing version number
 ]
 library TrueCryptFormatCom
 {
 	[
-		uuid(7AB357D9-A17F-466e-BCD6-F49E97C218D8),
+		uuid(67099C12-FB44-50AF-BC24-447740354780),
 		object,
 		oleautomation,
 		helpstring("VeraCrypt Format UAC Support Interface")
@@ -55,7 +55,7 @@ library TrueCryptFormatCom
 	};
 
 	[
-		uuid(86DF18EF-52CA-45C8-8D1B-C00D92BE9380),
+		uuid(B1AD95F1-445B-5EFD-94E4-854D1BC7C3A2),
 		object,
 		oleautomation,
 		helpstring("VeraCrypt Format UAC Firmware Policy Interface")
@@ -66,7 +66,7 @@ library TrueCryptFormatCom
 	};
 
 	[
-		uuid(A96D3797-9F31-49f4-A0CE-9657392CF789),
+		uuid(B00368C9-DC4A-59DC-8929-F372EFF10A6F),
 		helpstring("VeraCrypt Format UAC Support Coclass")
 	]
 	coclass TrueCryptFormatCom
