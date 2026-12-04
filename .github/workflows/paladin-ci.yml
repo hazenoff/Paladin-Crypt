@@ -25,8 +25,11 @@ jobs:
             -DOQS_BUILD_ONLY_LIB=ON -DCMAKE_INSTALL_PREFIX=/tmp/oqs \
             -DOQS_MINIMAL_BUILD="KEM_ml_kem_1024;KEM_hqc_5;SIG_ml_dsa_87;SIG_slh_dsa_pure_shake_256s"
           ninja -C /tmp/liboqs/b install
-      - name: Python deps
-        run: pip install pycryptodome argon2-cffi cryptography
+      - name: Python deps (venv; `python -I` ignores user site-packages)
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install pycryptodome argon2-cffi cryptography
+          echo "/tmp/venv/bin" >> "$GITHUB_PATH"
       - name: Reference tests + golden vectors
         env: { PC_LIBOQS: /tmp/oqs/lib/liboqs.so }
         run: |
@@ -76,8 +79,18 @@ jobs:
       - uses: microsoft/setup-msbuild@v2
       - name: Build solution Release|x64
         run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=x64
+      - name: Show WDK InfVerif target (diagnostic)
+        shell: pwsh
+        run: |
+          $t = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\build" -Recurse -Filter WindowsDriver.common.targets | Select-Object -First 1
+          $l = Get-Content $t.FullName
+          $i = ($l | Select-String -Pattern 'InfVerif' | Select-Object -First 12)
+          $i | ForEach-Object { "{0}: {1}" -f $_.LineNumber, $_.Line.Trim() }
+          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10" -Recurse -Filter InfVerif.dll -ErrorAction SilentlyContinue | ForEach-Object FullName
+      # The solution does NOT build the driver for Release|x64: src/Release/Setup Files ships IDRIX-signed .sys
+      # files. The driver project needs SolutionDir when built on its own.
       - name: Build driver Release|x64
-        run: msbuild src\Driver\Driver.vcxproj /m /p:Configuration=Release /p:Platform=x64
+        run: msbuild src\Driver\Driver.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:SolutionDir=${{ github.workspace }}\src\
       - name: Collect unsigned binaries
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,5 +98,5 @@ jobs:
           name: paladin-crypt-unsigned-x64
           path: |
             src/Release/Setup Files/*.exe
-            src/Release/Setup Files/*.sys
+            src/Driver/**/*.sys
           if-no-files-found: warn

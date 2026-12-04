@@ -18,12 +18,18 @@ if(MINGW)
 else()
   list(APPEND VC_SRC ${VC}/Crypto/cpu.c ${VC}/Crypto/Sha2Intel.c)
 endif()
+if(MSVC)
+  # cpu.c probes RDRAND/RDSEED through VeraCrypt's MASM helpers (as in Crypto.vcxproj)
+  enable_language(ASM_MASM)
+  list(APPEND VC_SRC ${VC}/Crypto/rdrand.c)
+  set(VC_ASM ${VC}/Crypto/rdrand_ml.asm)
+endif()
 
 add_library(pccore STATIC
   pc_keccak.c pc_sym.c pc_core.c pc_vcglue.c pc_testapi.c
   third_party/mlkem-native/mlkem_native.c third_party/mldsa-native/mldsa_native.c third_party/monocypher/monocypher.c
   third_party/slhdsa-c/slh_dsa.c third_party/slhdsa-c/slh_shake.c third_party/slhdsa-c/sha3_api.c third_party/slhdsa-c/sha3_f1600.c
-  ${HQC_SRC} ${VC_SRC})
+  ${HQC_SRC} ${VC_SRC} ${VC_ASM})
 
 target_include_directories(pccore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
   PRIVATE ${VC} ${VC}/Crypto ${VC}/Crypto/Argon2/include third_party/mlkem-native third_party/mldsa-native third_party/oqs-shim)
