@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Paladin Crypt C core tests: primitives vs independent Python libraries, golden vectors, two-way interop
+with the reference implementation, negative paths.
+
+  PC_LIBOQS=.../liboqs.so PC_CORE=paladin/core/build/libpccore.so python3 -I paladin/tests/test_core.py
+Set PC_SLOW=1 to include the PIM-0 (416 MiB Argon2id) vector.
+"""
+import ctypes as C, hashlib, json, os, sys, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "ref"))
+sys.path.insert(0, HERE)
+import pcref as P  # noqa: E402
+import test_ref as TR  # noqa: E402
+from argon2.low_level import hash_secret_raw, Type  # noqa: E402
+from Crypto.Cipher import ChaCha20  # noqa: E402
+from Crypto.Hash import KMAC256  # noqa: E402
+from cryptography.hazmat.primitives import hashes  # noqa: E402
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # noqa: E402
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF  # noqa: E402
+
+L = C.CDLL(os.environ.get("PC_CORE", os.path.join(HERE, "..", "core", "build", "libpccore.so")))
+VEC = os.path.join(HERE, "..", "vectors")
+FAST = TR.FAST
+u8p = C.c_char_p
+
+
+class Meta(C.Structure):
+    _fields_ = [("flags", C.c_uint32), ("sector_size", C.c_uint32), ("volume_size", C.c_uint64),
+                ("data_offset", C.c_uint64), ("data_length", C.c_uint64), ("cascade", C.c_uint8 * 4)]
+
+
+class Pub(C.Structure):
+    _fields_ = [("x", C.c_uint8 * 32), ("m", C.c_uint8 * 1568), ("h", C.c_uint8 * 7237)]
+
+
+class Priv(C.Structure):
+    _fields_ = [("pk", Pub), ("x", C.c_uint8 * 32), ("m", C.c_uint8 * 3168), ("h", C.c_uint8 * 7333)]
+
+
+def buf(n):
+    return C.create_string_buffer(n)
+
+
+def to_meta(d):
+    m = Meta(d["flags"], d["sector_size"], d["volume_size"], d["data_offset"], d["data_length"])
+    for i, v in enumerate(d["cascade"][:4]):
+        m.cascade[i] = v
+    return m
+
+
+def pub_from(pk):
+    p = Pub()
+    C.memmove(p.x, pk[0], 32); C.memmove(p.m, pk[1], 1568); C.memmove(p.h, pk[2], 7237)
+    return p
+
+
+def priv_from(key):
+    k = Priv()
+    k.pk = pub_from(key["pk"])
+    C.memmove(k.x, key["sk"][0], 32); C.memmove(k.m, key["sk"][1], 3168); C.memmove(k.h, key["sk"][2], 7333)
+    return k
+
+
+def key_from_priv(k):
+    return {"pk": (bytes(k.pk.x), bytes(k.pk.m), bytes(k.pk.h)), "sk": (bytes(k.x), bytes(k.m), bytes(k.h))}
+
+
+def c_seal(meta, password=b"", kf=None, argon=FAST, recipients=(), ms=None):
+    region, ms_out = buf(P.REGION), buf(64)
+    arr = (Pub * max(1, len(recipients)))(*[pub_from(r) for r in recipients]) if recipients else None
+    r = L.pc_seal_region(region, C.byref(to_meta(meta)), password, C.c_size_t(len(password)), kf,
+                         C.c_uint32(argon[0]), C.c_uint32(argon[1]), arr, len(recipients), ms, ms_out)
+    return r, region.raw, ms_out.raw
+
+
+def c_open(region, password=b"", kf=None, argon=FAST, key=None):
+    m, ms = Meta(), buf(64)
+    k = C.byref(priv_from(key)) if key else None
+    r = L.pc_open_region(region, password, C.c_size_t(len(password)), kf, C.c_uint32(argon[0]), C.c_uint32(argon[1]),
+                         k, C.byref(m), ms)
+    return r, m, ms.raw
+
+
+class Primitives(unittest.TestCase):
+    def test_sha3_shake(self):
+        for n in list(range(0, 300)) + [1000, 4096, 65408]:
+            d = os.urandom(n)
+            o = buf(64); L.pc_t_sha3_256(o, d, C.c_size_t(n)); self.assertEqual(o.raw[:32], hashlib.sha3_256(d).digest(), n)
+            L.pc_t_sha3_512(o, d, C.c_size_t(n)); self.assertEqual(o.raw, hashlib.sha3_512(d).digest(), n)
+            for ol in (1, 64, 136, 137, 500):
+                o2 = buf(ol); L.pc_t_shake256(o2, C.c_size_t(ol), d, C.c_size_t(n))
+                self.assertEqual(o2.raw, hashlib.shake_256(d).digest(ol), (n, ol))
+
+    def test_kmac256(self):
+        for kl in (32, 64, 135, 136, 137, 300):
+            for sl in (0, 8, 140):
+                for xl in (0, 1, 135, 136, 200, 65472):
+                    for ol in (32, 64, 100):
+                        k, s, x = os.urandom(kl), os.urandom(sl), os.urandom(xl)
+                        o = buf(ol)
+                        L.pc_t_kmac256(o, C.c_size_t(ol), k, C.c_size_t(kl), s, C.c_size_t(sl), x, C.c_size_t(xl))
+                        self.assertEqual(o.raw, KMAC256.new(key=k, mac_len=ol, custom=s).update(x).digest(), (kl, sl, xl, ol))
+
+    def test_hkdf(self):
+        for ikml, sl, il, ol in ((64, 64, 8, 168), (64, 0, 11, 64), (64, 0, 11, 144), (32, 17, 0, 1), (100, 200, 50, 300)):
+            ikm, salt, info = os.urandom(ikml), os.urandom(sl), os.urandom(il)
+            o = buf(ol)
+            self.assertEqual(L.pc_hkdf_sha3_512(o, C.c_size_t(ol), ikm, C.c_size_t(ikml), salt, C.c_size_t(sl), info, C.c_size_t(il)), 0)
+            ref = HKDF(algorithm=hashes.SHA3_512(), length=ol, salt=salt, info=info).derive(ikm)
+            self.assertEqual(o.raw, ref, (ikml, sl, il, ol))
+
+    def test_xchacha20(self):
+        for n in (0, 1, 63, 64, 65, 1000, 65408):
+            k, nonce, d = os.urandom(32), os.urandom(24), os.urandom(n)
+            b = C.create_string_buffer(d, n)
+            L.pc_xchacha20_xor(b, C.c_size_t(n), k, nonce)
+            self.assertEqual(b.raw[:n], ChaCha20.new(key=k, nonce=nonce).encrypt(d), n)
+
+    def test_aes256_ctr(self):
+        for ctr0 in (os.urandom(16), b"\xff" * 16, b"\x00" * 8 + b"\xff" * 8):
+            k, d = os.urandom(32), os.urandom(5000)
+            b = C.create_string_buffer(d, len(d))
+            L.pc_aes256_ctr_xor(b, C.c_size_t(len(d)), k, ctr0)
+            ref = Cipher(algorithms.AES(k), modes.CTR(ctr0)).encryptor().update(d)
+            self.assertEqual(b.raw[:len(d)], ref)
+
+    def test_argon2id(self):
+        for pw, salt, t, m in ((b"pw", os.urandom(64), 3, 65536), (os.urandom(100), os.urandom(64), 1, 8192)):
+            o = buf(64)
+            self.assertEqual(L.pc_argon2id(o, pw, C.c_size_t(len(pw)), salt, C.c_size_t(64), C.c_uint32(t), C.c_uint32(m)), 0)
+            self.assertEqual(o.raw, hash_secret_raw(pw, salt, time_cost=t, memory_cost=m, parallelism=1, hash_len=64, type=Type.ID))
+
+    def test_argon2_param_mapping(self):
+        t, m = C.c_uint32(), C.c_uint32()
+        for pim in range(-5, 45):
+            L.pc_argon2_params(pim, C.byref(t), C.byref(m))
+            self.assertEqual((t.value, m.value), P.argon2_params(pim), pim)
+
+    def test_data_keys(self):
+        ms = os.urandom(64)
+        for cas in ((0x40, 0x41, 0x42, 0), (0x40, 0x41, 0x42, 0x43), (0x44, 0, 0x40, 0)):
+            o = buf(512)
+            n = L.pc_data_keys(ms, bytes(cas), o, C.c_size_t(512))
+            self.assertEqual(o.raw[:n], b"".join(k for _, k in P.data_keys(ms, cas)))
+        self.assertLess(L.pc_data_keys(ms, bytes((0x99, 0, 0, 0)), buf(512), C.c_size_t(512)), 0)
+
+
+class Golden(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.v = {x["id"]: x for x in json.load(open(os.path.join(VEC, "vectors.json")))["vectors"]}
+        cls.k1 = TR.load_key(VEC, "recipient1.json")
+
+    def region(self, vid):
+        return open(os.path.join(VEC, self.v[vid]["file"]), "rb").read()
+
+    def test_v1_open(self):
+        r, m, ms = c_open(self.region("V1"), b"Paladin Crypt V1")
+        self.assertEqual((r, ms.hex()), (0, self.v["V1"]["ms"]))
+        self.assertEqual(bytes(m.cascade), bytes(P.DEFAULT_CASCADE))
+
+    def test_v1_seal_byte_exact(self):
+        L.pc_t_rng_det(b"PC-V1", C.c_size_t(5))
+        r, region, ms = c_seal(TR.META, b"Paladin Crypt V1")
+        L.pc_t_rng_urandom()
+        self.assertEqual(r, 0)
+        self.assertEqual(hashlib.sha3_256(region).hexdigest(), self.v["V1"]["region_sha3_256"])
+
+    def test_v1_data_keys(self):
+        o = buf(512)
+        n = L.pc_data_keys(bytes.fromhex(self.v["V1"]["ms"]), bytes((0x40, 0x41, 0x42, 0x43)), o, C.c_size_t(512))
+        self.assertEqual(o.raw[:n].hex(), "".join(k for _, k in self.v["V1"]["data_keys"]))
+
+    @unittest.skipUnless(os.environ.get("PC_SLOW"), "PC_SLOW=1 for the 416 MiB Argon2id vector")
+    def test_v2_pim0(self):
+        t, m = P.argon2_params(0)
+        r, _, ms = c_open(self.region("V2"), b"Paladin Crypt V2", argon=(t, m))
+        self.assertEqual((r, ms.hex()), (0, self.v["V2"]["ms"]))
+        L.pc_t_rng_det(b"PC-V2", C.c_size_t(5))
+        r, region, _ = c_seal(TR.META, b"Paladin Crypt V2", argon=(t, m))
+        L.pc_t_rng_urandom()
+        self.assertEqual(hashlib.sha3_256(region).hexdigest(), self.v["V2"]["region_sha3_256"])
+
+    def test_v3_modePK(self):
+        r, m, ms = c_open(self.region("V3"), b"Paladin Crypt V3", key=self.k1)
+        self.assertEqual((r, ms.hex()), (0, self.v["V3"]["ms"]))
+        self.assertTrue(m.flags & P.F_KEYSLOTS)
+
+    def test_v4_modeK(self):
+        r, m, ms = c_open(self.region("V4"), key=self.k1)
+        self.assertEqual((r, ms.hex()), (0, self.v["V4"]["ms"]))
+        self.assertTrue(m.flags & P.F_KEYPAIR_ONLY)
+
+    def test_v5_combiner(self):
+        z = lambda n, c: bytes([c]) * n  # noqa: E731
+        pk = pub_from((z(32, 1), z(1568, 2), z(7237, 3)))
+        o = buf(64)
+        L.pc_combine(o, z(32, 0x11), z(32, 0x22), z(32, 0x33), C.byref(pk), z(32, 4), z(1568, 5), z(14421, 6))
+        self.assertEqual(o.raw.hex(), self.v["V5"]["ss"])
+
+
+class Interop(unittest.TestCase):
+    def setUp(self):
+        L.pc_t_rng_urandom()
+
+    def test_c_keygen_used_by_python(self):
+        k = Priv()
+        self.assertEqual(L.pc_keygen(C.byref(k)), 0)
+        key = key_from_priv(k)
+        r, ms = P.seal_region(TR.META, recipients=[key["pk"]])
+        rc, _, got = c_open(r, key=key)
+        self.assertEqual((rc, got), (0, ms))
+        self.assertEqual(P.open_region(r, key=key)[1], ms)
+
+    def test_c_seal_python_open_all_modes(self):
+        k1, k2 = TR.key(1), TR.key(2)
+        cases = [dict(password=b"pw"), dict(password=b"pw", kf=b"\x07" * 64), dict(password=b"pw", recipients=[k1["pk"], k2["pk"]]),
+                 dict(recipients=[k1["pk"]])]
+        for case in cases:
+            rc, region, ms = c_seal(TR.META, **case)
+            self.assertEqual(rc, 0, case)
+            kw = {"argon": FAST}
+            if "password" in case: kw["password"] = case["password"]
+            if "kf" in case: kw["keyfile_hash"] = case["kf"]
+            if "recipients" in case: kw["key"] = k1
+            meta, got = P.open_region(region, **kw)
+            self.assertEqual(got, ms, case)
+            self.assertLess(TR.chi2(region), 330) if "password" in case else None
+
+    def test_python_seal_c_open_all_modes(self):
+        k1 = TR.key(1)
+        for case in (dict(password=b"pw"), dict(password=b"pw", keyfile_hash=b"\x09" * 64),
+                     dict(password=b"pw", recipients=[TR.key(3)["pk"], k1["pk"]]), dict(recipients=[TR.key(2)["pk"], k1["pk"]])):
+            region, ms = P.seal_region(TR.META, argon=FAST, **case)
+            rc, _, got = c_open(region, case.get("password", b""), case.get("keyfile_hash"), key=k1 if "recipients" in case else None)
+            self.assertEqual((rc, got), (0, ms), case)
+
+    def test_hidden_meta_and_container(self):
+        buf_, ms = P.build_container(8 << 20, {"password": b"o", "argon": FAST}, {"password": b"h", "argon": FAST}, 1 << 20)
+        rc, m, got = c_open(buf_[P.REGION:2 * P.REGION], b"h")
+        self.assertEqual((rc, got), (0, ms["hidden"]))
+        self.assertTrue(m.flags & P.F_HIDDEN)
+        self.assertEqual(m.data_offset, (8 << 20) - 2 * P.REGION - (1 << 20))
+
+
+class Negative(unittest.TestCase):
+    def setUp(self):
+        L.pc_t_rng_urandom()
+
+    def test_wrong_password_and_tamper(self):
+        rc, region, _ = c_seal(TR.META, b"pw")
+        self.assertEqual(c_open(region, b"pX")[0], -2)
+        for off in (0, 64, 30000, P.REGION - 65, P.REGION - 1):
+            bad = bytearray(region); bad[off] ^= 1
+            self.assertEqual(c_open(bytes(bad), b"pw")[0], -2, off)
+
+    def test_need_key_and_wrong_key(self):
+        _, region, _ = c_seal(TR.META, b"pw", recipients=[TR.key(1)["pk"]])
+        self.assertEqual(c_open(region, b"pw")[0], -6)
+        self.assertEqual(c_open(region, b"pw", key=TR.key(2))[0], -7)
+        self.assertEqual(c_open(region, key=TR.key(1))[0], -3)      # password-mode region read as keypair table
+
+    def test_modeK_wrong_key_and_tamper(self):
+        _, region, _ = c_seal(TR.META, recipients=[TR.key(1)["pk"]])
+        self.assertEqual(c_open(region, key=TR.key(2))[0], -7)
+        bad = bytearray(region); bad[P.REGION - 1] ^= 1
+        self.assertEqual(c_open(bytes(bad), key=TR.key(1))[0], -2)
+        bad = bytearray(region); bad[66 + 5] ^= 1                     # ciphertext in keyslot -> slot fails
+        self.assertEqual(c_open(bytes(bad), key=TR.key(1))[0], -7)
+
+    def test_body_checks(self):
+        rp, _ = P.seal_region(TR.META, password=b"pw", argon=FAST)
+        for mut, code in ((lambda b: b.__setitem__(43, 0x7f), -5), (lambda b: b.__setitem__(4, 9), -4),
+                          (lambda b: b.__setitem__(50, 1), -3), (lambda b: b.__setitem__(0, 0), -3)):
+            self.assertEqual(c_open(TR.reseal_body(rp, b"pw", mut), b"pw")[0], code)
+
+    def test_signed_header_refused_cleanly(self):
+        r, _ = P.seal_region(TR.META, password=b"pw", argon=FAST, signer=TR.signer())
+        self.assertEqual(c_open(r, b"pw")[0], -8)
+
+    def test_limits(self):
+        ks = [TR.key(i)["pk"] for i in (1, 2, 3, 4)]
+        self.assertEqual(c_seal(TR.META, b"pw", recipients=ks)[0], -1)
+        self.assertEqual(c_seal(dict(TR.META, flags=P.F_HIDDEN), recipients=ks[:1])[0], -13)
+        self.assertEqual(c_seal(TR.META)[0], -1)
+        L.pc_t_rng_none()
+        self.assertNotEqual(c_seal(TR.META, b"pw")[0], 0)
+        L.pc_t_rng_urandom()
+
+
+if __name__ == "__main__":
+    L.pc_t_rng_urandom()
+    unittest.main(verbosity=1)

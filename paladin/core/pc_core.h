@@ -1,0 +1,93 @@
+/* Paladin Crypt core -- container header format v1 (paladin/docs/SPEC-FORMAT-v1.md draft 0.3).
+ * Must reproduce paladin/vectors (golden vectors from the reference implementation paladin/ref/pcref.py). */
+#ifndef PC_CORE_H
+#define PC_CORE_H
+#include "pc_platform.h"
+
+#define PC_REGION        65536
+#define PC_SALT          64
+#define PC_TAG           64
+#define PC_BODY          (PC_REGION - PC_SALT - PC_TAG)   /* 65,408 */
+#define PC_FIXED         132
+#define PC_KEYSLOT       16150
+#define PC_MAX_KEYSLOTS  3
+#define PC_SIGBLOCK      34451
+#define PC_MS            64
+
+#define PC_F_HIDDEN       1u
+#define PC_F_KEYSLOTS     2u
+#define PC_F_SIGNED       4u
+#define PC_F_L4           8u
+#define PC_F_KEYPAIR_ONLY 16u
+
+#define PC_X_PK 32
+#define PC_X_SK 32
+#define PC_M_PK 1568
+#define PC_M_SK 3168
+#define PC_M_CT 1568
+#define PC_H_PK 7237
+#define PC_H_SK 7333
+#define PC_H_CT 14421
+
+enum {
+	PC_OK = 0,
+	PC_ERR_ARG = -1,          /* bad argument / size */
+	PC_ERR_AUTH = -2,         /* wrong password/keyfiles/key or damaged header (MAC) */
+	PC_ERR_FORMAT = -3,       /* bad magic, reserved bits, flag mismatch */
+	PC_ERR_VERSION = -4,      /* format/program version too new */
+	PC_ERR_UNKNOWN_ALG = -5,  /* unknown cascade layer id */
+	PC_ERR_NEED_KEY = -6,     /* P+K volume opened without a private key */
+	PC_ERR_NO_SLOT = -7,      /* no keyslot opens with this key */
+	PC_ERR_UNSUPPORTED = -8,  /* SIGNED headers: C core v0 refuses (reference implements) */
+	PC_ERR_NOMEM = -9,
+	PC_ERR_KDF = -10,
+	PC_ERR_KEM = -11,
+	PC_ERR_FIT = -12,         /* keyslots/signature do not fit */
+	PC_ERR_HIDDEN_NEEDS_PW = -13
+};
+
+typedef struct {
+	uint32_t flags;
+	uint32_t sector_size;
+	uint64_t volume_size;
+	uint64_t data_offset;
+	uint64_t data_length;
+	uint8_t cascade[4];
+} pc_meta;
+
+typedef struct { uint8_t x[PC_X_PK]; uint8_t m[PC_M_PK]; uint8_t h[PC_H_PK]; } pc_pubkey;
+typedef struct { pc_pubkey pk; uint8_t x[PC_X_SK]; uint8_t m[PC_M_SK]; uint8_t h[PC_H_SK]; } pc_privkey;
+
+/* RNG used for salts, MS, body fill, KEM randomness. Must be a CSPRNG in production (VeraCrypt RandgetBytes). */
+typedef int (*pc_rng_fn)(void *ctx, uint8_t *out, size_t n);
+void pc_set_rng(pc_rng_fn fn, void *ctx);
+int  pc_random(uint8_t *out, size_t n);
+
+/* VeraCrypt PIM -> Argon2id cost (identical to Common/Pkcs5.c get_argon2_params) */
+void pc_argon2_params(int pim, uint32_t *t_cost, uint32_t *m_cost_kib);
+
+int pc_keygen(pc_privkey *k);
+
+/* Seal a header region. password/keyfile_hash may be NULL/0 (then recipients required: mode K).
+ * ms_in NULL -> random MS. ms_out receives MS. */
+int pc_seal_region(uint8_t region[PC_REGION], const pc_meta *meta,
+                   const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash /* 64 or NULL */,
+                   uint32_t t_cost, uint32_t m_cost_kib,
+                   const pc_pubkey *recipients, int nrecipients,
+                   const uint8_t *ms_in, uint8_t ms_out[PC_MS]);
+
+int pc_open_region(const uint8_t region[PC_REGION],
+                   const uint8_t *password, size_t pwlen, const uint8_t *keyfile_hash,
+                   uint32_t t_cost, uint32_t m_cost_kib, const pc_privkey *key,
+                   pc_meta *meta_out, uint8_t ms_out[PC_MS]);
+
+/* concatenated data keys for the non-zero layers of cascade; returns bytes written or <0 */
+int pc_data_keys(const uint8_t ms[PC_MS], const uint8_t cascade[4], uint8_t *out, size_t outcap);
+
+/* hybrid KEM combiner (exposed for vectors) */
+void pc_combine(uint8_t ss[64], const uint8_t ss_x[32], const uint8_t ss_m[32], const uint8_t ss_h[32],
+                const pc_pubkey *pk, const uint8_t *ct_x, const uint8_t *ct_m, const uint8_t *ct_h);
+
+const char *pc_strerror(int e);
+
+#endif
