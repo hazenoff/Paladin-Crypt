@@ -166,16 +166,16 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <TargetName>VeraCryptFormat</TargetName>
+    <TargetName>PaladinCryptFormat</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
-    <TargetName>VeraCryptFormat</TargetName>
+    <TargetName>PaladinCryptFormat</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <TargetName>VeraCryptFormat</TargetName>
+    <TargetName>PaladinCryptFormat</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <TargetName>VeraCryptFormat</TargetName>
+    <TargetName>PaladinCryptFormat</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -198,8 +198,8 @@
     </Link>
     <PostBuildEvent>
       <Command>md "..\Debug\SDK Files\x64" 2&gt;NUL:
-copy $(TargetPath) "..\Debug\SDK Files\x64\VeraCryptFormat.dll"
-copy $(TargetDir)$(TargetName).lib "..\Debug\SDK Files\x64\VeraCryptFormat.lib"
+copy $(TargetPath) "..\Debug\SDK Files\x64\PaladinCryptFormat.dll"
+copy $(TargetDir)$(TargetName).lib "..\Debug\SDK Files\x64\PaladinCryptFormat.lib"
 copy VeraCryptFormatSDK.h "..\Debug\SDK Files\VeraCryptFormatSDK.h"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -224,8 +224,8 @@ copy VeraCryptFormatSDK.h "..\Debug\SDK Files\VeraCryptFormatSDK.h"</Command>
     </Link>
     <PostBuildEvent>
       <Command>md "..\Debug\SDK Files\arm64" 2&gt;NUL:
-copy $(TargetPath) "..\Debug\SDK Files\arm64\VeraCryptFormat.dll"
-copy $(TargetDir)$(TargetName).lib "..\Debug\SDK Files\arm64\VeraCryptFormat.lib"
+copy $(TargetPath) "..\Debug\SDK Files\arm64\PaladinCryptFormat.dll"
+copy $(TargetDir)$(TargetName).lib "..\Debug\SDK Files\arm64\PaladinCryptFormat.lib"
 copy VeraCryptFormatSDK.h "..\Debug\SDK Files\VeraCryptFormatSDK.h"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -253,8 +253,8 @@ copy VeraCryptFormatSDK.h "..\Debug\SDK Files\VeraCryptFormatSDK.h"</Command>
     </Link>
     <PostBuildEvent>
       <Command>md "..\Release\SDK Files\x64" 2&gt;NUL:
-copy $(TargetPath) "..\Release\SDK Files\x64\VeraCryptFormat.dll"
-copy $(TargetDir)$(TargetName).lib "..\Release\SDK Files\x64\VeraCryptFormat.lib"
+copy $(TargetPath) "..\Release\SDK Files\x64\PaladinCryptFormat.dll"
+copy $(TargetDir)$(TargetName).lib "..\Release\SDK Files\x64\PaladinCryptFormat.lib"
 copy VeraCryptFormatSDK.h "..\Release\SDK Files\VeraCryptFormatSDK.h"
 </Command>
     </PostBuildEvent>
@@ -283,8 +283,8 @@ copy VeraCryptFormatSDK.h "..\Release\SDK Files\VeraCryptFormatSDK.h"
     </Link>
     <PostBuildEvent>
       <Command>md "..\Release\SDK Files\arm64" 2&gt;NUL:
-copy $(TargetPath) "..\Release\SDK Files\arm64\VeraCryptFormat.dll"
-copy $(TargetDir)$(TargetName).lib "..\Release\SDK Files\arm64\VeraCryptFormat.lib"
+copy $(TargetPath) "..\Release\SDK Files\arm64\PaladinCryptFormat.dll"
+copy $(TargetDir)$(TargetName).lib "..\Release\SDK Files\arm64\PaladinCryptFormat.lib"
 copy VeraCryptFormatSDK.h "..\Release\SDK Files\VeraCryptFormatSDK.h"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

@@ -831,7 +831,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 
 			if (wcsstr (szFiles[i], L"VeraCrypt Setup") != 0)
 			{
-				// Copy ourselves (the distribution package) to the destination location as 'VeraCrypt Setup.exe'
+				// Copy ourselves (the distribution package) to the destination location as 'PaladinCrypt Setup.exe'
 
 				wchar_t mp[MAX_PATH];
 
@@ -859,28 +859,28 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 						StringCbCopyNW (curFileName, sizeof(curFileName), L"paladincrypt-x64.cat", sizeof (L"paladincrypt-x64.cat"));
 				}
 
-				if (wcscmp (szFiles[i], L"AVeraCrypt.exe") == 0)
+				if (wcscmp (szFiles[i], L"APaladinCrypt.exe") == 0)
 				{
 					if (IsARM())
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"VeraCrypt-arm64.exe", sizeof(L"VeraCrypt-arm64.exe"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"PaladinCrypt-arm64.exe", sizeof(L"PaladinCrypt-arm64.exe"));
 					else
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"VeraCrypt-x64.exe", sizeof (L"VeraCrypt-x64.exe"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"PaladinCrypt-x64.exe", sizeof (L"PaladinCrypt-x64.exe"));
 				}
 
-				if (wcscmp (szFiles[i], L"AVeraCryptExpander.exe") == 0)
+				if (wcscmp (szFiles[i], L"APaladinCryptExpander.exe") == 0)
 				{
 					if (IsARM())
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"VeraCryptExpander-arm64.exe", sizeof(L"VeraCryptExpander-arm64.exe"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"PaladinCryptExpander-arm64.exe", sizeof(L"PaladinCryptExpander-arm64.exe"));
 					else
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"VeraCryptExpander-x64.exe", sizeof (L"VeraCryptExpander-x64.exe"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"PaladinCryptExpander-x64.exe", sizeof (L"PaladinCryptExpander-x64.exe"));
 				}
 
-				if (wcscmp (szFiles[i], L"AVeraCrypt Format.exe") == 0)
+				if (wcscmp (szFiles[i], L"APaladinCrypt Format.exe") == 0)
 				{
 					if (IsARM())
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"VeraCrypt Format-arm64.exe", sizeof(L"VeraCrypt Format-arm64.exe"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"PaladinCrypt Format-arm64.exe", sizeof(L"PaladinCrypt Format-arm64.exe"));
 					else
-						StringCbCopyNW (curFileName, sizeof(curFileName), L"VeraCrypt Format-x64.exe", sizeof (L"VeraCrypt Format-x64.exe"));
+						StringCbCopyNW (curFileName, sizeof(curFileName), L"PaladinCrypt Format-x64.exe", sizeof (L"PaladinCrypt Format-x64.exe"));
 				}
 
 				if (!bDevm)
@@ -949,7 +949,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 
 				bFileWritten = bResult;
 
-				if (bResult && wcscmp (szFiles[i], L"AVeraCrypt.exe") == 0)
+				if (bResult && wcscmp (szFiles[i], L"APaladinCrypt.exe") == 0)
 				{
 					EnableWow64FsRedirection (FALSE);
 
@@ -1064,7 +1064,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 				bResult = StatDeleteFile (szTmp, TRUE);
 			EnableWow64FsRedirection (TRUE);
 
-			if (bResult && wcscmp (szFiles[i], L"AVeraCrypt.exe") == 0)
+			if (bResult && wcscmp (szFiles[i], L"APaladinCrypt.exe") == 0)
 			{
 				EnableWow64FsRedirection (FALSE);
 
@@ -1101,7 +1101,7 @@ BOOL DoFilesInstall (HWND hwndDlg, wchar_t *szDestDir)
 				EnableWow64FsRedirection (TRUE);
 			}
 
-			if (wcscmp (szFiles[i], L"AVeraCrypt.exe") == 0)
+			if (wcscmp (szFiles[i], L"APaladinCrypt.exe") == 0)
 			{
 				// Whatever happens to the other files, a copy of the service executable
 				// staged by an upgrade must not be restored when Windows restarts.
@@ -1125,8 +1125,8 @@ err:
 			wchar_t* pszDesc;
 			// These executables contain the security fixes. Never offer to keep an
 			// old copy, including in silent mode.
-			BOOL bRequired = !bUninstall && !bFileWritten && (wcscmp (szFiles[i], L"AVeraCrypt.exe") == 0
-				|| wcscmp (szFiles[i], L"AVeraCrypt Format.exe") == 0);
+			BOOL bRequired = !bUninstall && !bFileWritten && (wcscmp (szFiles[i], L"APaladinCrypt.exe") == 0
+				|| wcscmp (szFiles[i], L"APaladinCrypt Format.exe") == 0);
 
 			FormatMessage (
 					      FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
@@ -1290,7 +1290,7 @@ BOOL DoRegInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bInstallType)
 				    0, NULL, REG_OPTION_NON_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) != ERROR_SUCCESS)
 			goto error;
 
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"%sVeraCrypt.exe,1", szDir);
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"%sPaladinCrypt.exe,1", szDir);
 		if (RegSetValueEx (hkey, L"", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 			goto error;
 
@@ -1304,7 +1304,7 @@ BOOL DoRegInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bInstallType)
 				    0, NULL, REG_OPTION_NON_VOLATILE, KEY_WRITE, NULL, &hkey, &dw) != ERROR_SUCCESS)
 			goto error;
 
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sVeraCrypt.exe\" /v \"%%1\"", szDir );
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sPaladinCrypt.exe\" /v \"%%1\"", szDir );
 		if (RegSetValueEx (hkey, L"", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 			goto error;
 
@@ -1344,15 +1344,15 @@ BOOL DoRegInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bInstallType)
 		goto error;
 
 	/* IMPORTANT: IF YOU CHANGE THIS IN ANY WAY, REVISE AND UPDATE SetInstallationPath() ACCORDINGLY! */
-	StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sVeraCrypt Setup.exe\" /u", szDir);
+	StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sPaladinCrypt Setup.exe\" /u", szDir);
 	if (RegSetValueEx (hkey, L"UninstallString", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 		goto error;
 
-	StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sVeraCrypt Setup.exe\" /c", szDir);
+	StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sPaladinCrypt Setup.exe\" /c", szDir);
 	if (RegSetValueEx (hkey, L"ModifyPath", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 		goto error;
 
-	StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sVeraCrypt Setup.exe\"", szDir);
+	StringCbPrintfW (szTmp, sizeof(szTmp), L"\"%sPaladinCrypt Setup.exe\"", szDir);
 	if (RegSetValueEx (hkey, L"DisplayIcon", 0, REG_SZ, (BYTE *) szTmp, (wcslen (szTmp) + 1) * sizeof (wchar_t)) != ERROR_SUCCESS)
 		goto error;
 
@@ -1993,12 +1993,12 @@ BOOL DoShortcutsUninstall (HWND hwndDlg, wchar_t *szDestDir)
 	}
 
 	// Start menu entries
-	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt.lnk");
+	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\PaladinCrypt.lnk");
 	RemoveMessage (hwndDlg, szTmp2);
 	if (StatDeleteFile (szTmp2, FALSE) == FALSE)
 		goto error;
 
-	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCryptExpander.lnk");
+	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\PaladinCryptExpander.lnk");
 	RemoveMessage (hwndDlg, szTmp2);
 	if (StatDeleteFile (szTmp2, FALSE) == FALSE)
 		goto error;
@@ -2023,7 +2023,7 @@ BOOL DoShortcutsUninstall (HWND hwndDlg, wchar_t *szDestDir)
 	else
 		SHGetSpecialFolderPath (hwndDlg, szLinkDir, CSIDL_DESKTOPDIRECTORY, 0);
 
-	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt.lnk");
+	StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\PaladinCrypt.lnk");
 
 	RemoveMessage (hwndDlg, szTmp2);
 	if (StatDeleteFile (szTmp2, FALSE) == FALSE)
@@ -2090,15 +2090,15 @@ BOOL DoShortcutsInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bProgGroup, BOOL
 			}
 		}
 
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szDir, L"VeraCrypt.exe");
-		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt.lnk");
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szDir, L"PaladinCrypt.exe");
+		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\PaladinCrypt.lnk");
 
 		IconMessage (hwndDlg, szTmp2);
 		if (CreateLink (szTmp, L"", szTmp2, NULL, -1) != S_OK)
 			goto error;
 
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szDir, L"VeraCryptExpander.exe");
-		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCryptExpander.lnk");
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szDir, L"PaladinCryptExpander.exe");
+		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\PaladinCryptExpander.lnk");
 
 		IconMessage (hwndDlg, szTmp2);
 		if (CreateLink (szTmp, L"", szTmp2, NULL, -1) != S_OK)
@@ -2117,7 +2117,7 @@ BOOL DoShortcutsInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bProgGroup, BOOL
 		else
 			goto error;
 
-		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\Uninstall VeraCrypt.lnk");
+		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\Uninstall PaladinCrypt.lnk");
 		StatDeleteFile (szTmp2, FALSE);
 
 		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt User's Guide.lnk");
@@ -2141,8 +2141,8 @@ BOOL DoShortcutsInstall (HWND hwndDlg, wchar_t *szDestDir, BOOL bProgGroup, BOOL
 		else
 			SHGetSpecialFolderPath (hwndDlg, szLinkDir, CSIDL_DESKTOPDIRECTORY, 0);
 
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szDir, L"VeraCrypt.exe");
-		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\VeraCrypt.lnk");
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szDir, L"PaladinCrypt.exe");
+		StringCbPrintfW (szTmp2, sizeof(szTmp2), L"%s%s", szLinkDir, L"\\PaladinCrypt.lnk");
 
 		IconMessage (hwndDlg, szTmp2);
 
@@ -2348,8 +2348,8 @@ void DoUninstall (void *arg)
 					L"if exist \"%s%s\" goto loop\n"
 					L"rmdir \"%s\"\n"
 					L"del \"%s\"",
-					InstallationPath, L"VeraCrypt Setup.exe",
-					InstallationPath, L"VeraCrypt Setup.exe",
+					InstallationPath, L"PaladinCrypt Setup.exe",
+					InstallationPath, L"PaladinCrypt Setup.exe",
 					InstallationPath,
 					UninstallBatch
 					);
@@ -2479,7 +2479,7 @@ void DoInstall (void *arg)
 	UpdateProgressBarProc(61);
 
 	GetWindowsDirectory (path, ARRAYSIZE (path));
-	StringCbCatW (path, sizeof (path), L"\\VeraCrypt Setup.exe");
+	StringCbCatW (path, sizeof (path), L"\\PaladinCrypt Setup.exe");
 	StatDeleteFile (path, FALSE);
 
 	if (UpdateProgressBarProc(63) && UnloadDriver && DoServiceUninstall (hwndDlg, L"paladincrypt") == FALSE)
@@ -3022,9 +3022,9 @@ int WINAPI wWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, wchar_t *lpsz
 			else if (!bDevm)
 			{
 #ifndef PORTABLE
-				MessageBox (NULL, L"Error: This installer file does not contain any compressed files.\n\nTo create a self-extracting installation package (with embedded compressed files), run:\n\"VeraCrypt Setup.exe\" /p", L"VeraCrypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+				MessageBox (NULL, L"Error: This installer file does not contain any compressed files.\n\nTo create a self-extracting installation package (with embedded compressed files), run:\n\"PaladinCrypt Setup.exe\" /p", L"VeraCrypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
 #else
-				MessageBox (NULL, L"Error: This portable installer file does not contain any compressed files.\n\nTo create a self-extracting portable installation package (with embedded compressed files), run:\n\"VeraCrypt Portable.exe\" /p", L"VeraCrypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+				MessageBox (NULL, L"Error: This portable installer file does not contain any compressed files.\n\nTo create a self-extracting portable installation package (with embedded compressed files), run:\n\"PaladinCrypt Portable.exe\" /p", L"VeraCrypt", MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
 #endif
 				exit (1);
 			}

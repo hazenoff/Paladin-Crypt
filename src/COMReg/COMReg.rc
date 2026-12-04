@@ -47,7 +47,7 @@ BEGIN
             VALUE "FileDescription", "VeraCrypt COMReg"
             VALUE "FileVersion", "1.27.0"
             VALUE "LegalTrademarks", "VeraCrypt"
-            VALUE "OriginalFilename", "VeraCrypt COMReg.exe"
+            VALUE "OriginalFilename", "PaladinCrypt COMReg.exe"
             VALUE "ProductName", "VeraCrypt"
             VALUE "ProductVersion", "1.27.0"
         END

@@ -3817,7 +3817,7 @@ DWORD ClearSetupNotifications (const GUID *generation, DWORD mask, DWORD *newlyR
 	if (!mask)
 		return ERROR_SUCCESS;
 	// Combine checks within this process without a named object another user
-	// can occupy. The service and VeraCrypt.exe /PostOOBE can lose a resolution
+	// can occupy. The service and PaladinCrypt.exe /PostOOBE can lose a resolution
 	// bit in a cross-process race; that only retains an extra warning until a
 	// later retry. Neither can overwrite installer State.
 	static SRWLOCK resolutionLock = SRWLOCK_INIT;
@@ -10880,7 +10880,7 @@ void ManageStartupSeq (void)
 				if (tmp = wcsrchr (exe, L'\\'))
 				{
 					*tmp = 0;
-					StringCbCatW (exe, MAX_PATH * 2, L"\\VeraCrypt.exe");
+					StringCbCatW (exe, MAX_PATH * 2, L"\\PaladinCrypt.exe");
 				}
 			}
 #endif
@@ -10919,7 +10919,7 @@ void ManageStartupSeqWiz (BOOL bRemove, const wchar_t *arg)
 				{
 					*tmp = 0;
 
-					StringCchCatW (exe, exeSize, L"\\VeraCrypt Format.exe");
+					StringCchCatW (exe, exeSize, L"\\PaladinCrypt Format.exe");
 				}
 			}
 #endif
@@ -15247,7 +15247,7 @@ void GetInstallationPath (HWND hwndDlg, wchar_t* szInstallPath, DWORD cchSize, B
 	{
 		/* Default 'UninstallString' registry strings written by VeraCrypt:
 		------------------------------------------------------------------------------------
-		5.0+	"C:\Program Files\VeraCrypt\VeraCrypt Setup.exe" /u
+		5.0+	"C:\Program Files\VeraCrypt\PaladinCrypt Setup.exe" /u
 		*/
 
 		wchar_t rv[MAX_PATH*4];

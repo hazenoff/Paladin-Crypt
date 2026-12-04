@@ -607,7 +607,7 @@ BEGIN
             VALUE "FileDescription", "VeraCrypt"
             VALUE "FileVersion", "1.27.0"
             VALUE "LegalTrademarks", "VeraCrypt"
-            VALUE "OriginalFilename", "VeraCrypt.exe"
+            VALUE "OriginalFilename", "PaladinCrypt.exe"
             VALUE "ProductName", "VeraCrypt"
             VALUE "ProductVersion", "1.27.0"
         END

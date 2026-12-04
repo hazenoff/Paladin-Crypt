@@ -84,5 +84,13 @@ dl = text("src/Common/Dlgcode.c")
 check('#define TC_DLG_CLASS L"PaladinCryptCustomDlg"' in dl and 'L"PaladinCrypt", L"VeraCrypt", 0,' in dl, "2.1d dialog + UAC helper window classes renamed")
 # NOTE 2.2 coupling: Dlgcode.c finds other instances by window TITLE containing "VeraCrypt" (wcsstr); change with the titles.
 
+# ---- 2.1e binary names (exe/dll/msi/lnk, project TargetNames, SDK lib)
+old_bin = re.compile(r'VeraCrypt(?: Format| Setup| Portable| COMReg|COMRegBase|Expander|Format|Setup|Portable|COMReg)?(?:-x64|-x86|-arm64)?\.(?:exe|dll|msi|lnk|pdb|map|lib)\b|<TargetName[^>]*>VeraCrypt')
+hits = grep_src(old_bin, (".c", ".cpp", ".h", ".vcxproj", ".wxs", ".bat", ".rc"))
+check(not hits, "2.1e no VeraCrypt binary names (%s)" % (", ".join(hits[:5]) or "none"))
+for proj, name in (("src/Mount/Mount.vcxproj", "PaladinCrypt"), ("src/Format/Format.vcxproj", "PaladinCryptFormat"),
+                   ("src/ExpandVolume/ExpandVolume.vcxproj", "PaladinCryptExpander"), ("src/SetupDLL/SetupDLL.vcxproj", "PaladinCryptSetup")):
+    check(">%s</TargetName>" % name in text(proj), "2.1e %s TargetName %s" % (proj.split("/")[-1], name))
+
 print("%s: %d failure(s)" % ("FAILED" if fails else "OK", len(fails)))
 sys.exit(1 if fails else 0)

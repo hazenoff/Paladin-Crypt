@@ -2314,12 +2314,12 @@ static void CleanupVersionedVeraCryptStartMenuFolder(MSIHANDLE hInstaller, const
 	/* Delete only known VeraCrypt-created shortcuts; keep folders with any other content. */
 	static const wchar_t *szShortcutNames[] =
 	{
-		L"VeraCrypt.lnk",
-		L"VeraCryptExpander.lnk",
+		L"PaladinCrypt.lnk",
+		L"PaladinCryptExpander.lnk",
 		L"VeraCrypt Website.url",
 		L"VeraCrypt User's Guide.lnk",
 		L"VeraCrypt User Guide.lnk",
-		L"Uninstall VeraCrypt.lnk"
+		L"Uninstall PaladinCrypt.lnk"
 	};
 
 	for (size_t i = 0; i < ARRAYSIZE(szShortcutNames); ++i)
@@ -2854,8 +2854,8 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostInstall(MSIHANDLE hInstaller)
 		wchar_t szTmp[TC_MAX_PATH];
 		size_t i;
 
-		// delete "VeraCrypt Setup.exe" if it exists
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szInstallDir.c_str(), L"VeraCrypt Setup.exe");
+		// delete "PaladinCrypt Setup.exe" if it exists
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szInstallDir.c_str(), L"PaladinCrypt Setup.exe");
 		if (FileExists(szTmp))
 		{
 			ForceDeleteFile(szTmp);
@@ -2871,7 +2871,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PostInstall(MSIHANDLE hInstaller)
 			}
 		}
 
-		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szInstallDir.c_str(), L"VeraCrypt.exe");
+		StringCbPrintfW (szTmp, sizeof(szTmp), L"%s%s", szInstallDir.c_str(), L"PaladinCrypt.exe");
 
 		EnableWow64FsRedirection (FALSE);
 
@@ -3485,7 +3485,7 @@ EXTERN_C UINT STDAPICALLTYPE VC_CustomAction_PreUninstall(MSIHANDLE hInstaller)
 		}
 		//	DoRegUninstall_Dll removes regkeys that are not linked to MSI
 		//	We need to do this in PreUninstall instead of in PostUninstall so that UnregisterComServers works,
-		//	because in PostUninstall the "VeraCrypt COMReg.exe" is removed and UnregisterComServers will fail.
+		//	because in PostUninstall the "PaladinCrypt COMReg.exe" is removed and UnregisterComServers will fail.
 		else if (DoRegUninstall_Dll (hInstaller, FALSE) == FALSE)
 		{
 			MSILog(hInstaller, MSI_ERROR_LEVEL, L"VC_CustomAction_PreUninstall: DoRegUninstall_Dll() failed");

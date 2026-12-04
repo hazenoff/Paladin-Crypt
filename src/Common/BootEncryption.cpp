@@ -5050,7 +5050,7 @@ namespace VeraCrypt
 	}
 
 	// Windows Setup adds the driver package of the installation directory to the
-	// new system, and the PostOOBE script runs its VeraCrypt.exe. Never register a
+	// new system, and the PostOOBE script runs its PaladinCrypt.exe. Never register a
 	// directory that lacks them, or that has not been determined, such as the
 	// default directory assumed before an installer records the actual one.
 	static DWORD CheckSystemEncryptionInstallation (const wstring &installation, BOOL determined, wstring &failedPath)
@@ -5060,7 +5060,7 @@ namespace VeraCrypt
 			failedPath = L"HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\paladincrypt\\InstallationPath";
 			return ERROR_FILE_NOT_FOUND;
 		}
-		const wchar_t *files[] = { L"VeraCrypt.exe", L"paladincrypt.inf", L"paladincrypt.sys", L"paladincrypt.cat" };
+		const wchar_t *files[] = { L"PaladinCrypt.exe", L"paladincrypt.inf", L"paladincrypt.sys", L"paladincrypt.cat" };
 		const wchar_t *separator = !installation.empty () && installation[installation.size () - 1] == L'\\' ? L"" : L"\\";
 		for (size_t i = 0; i < ARRAYSIZE (files); ++i)
 		{
@@ -6879,8 +6879,8 @@ namespace VeraCrypt
 			{
 				wchar_t appPath[TC_MAX_PATH];
 				throw_sys_if (!GetModuleFileName (NULL, appPath, ARRAYSIZE (appPath)));
-				/* explicitely specify VeraCrypt.exe as the file to copy and don't rely
-				 * on the fact we will be always called by VeraCrypt.exe because it's not
+				/* explicitely specify PaladinCrypt.exe as the file to copy and don't rely
+				 * on the fact we will be always called by PaladinCrypt.exe because it's not
 				 * always true.
 				 */
 				wchar_t* ptr = wcsrchr (appPath, L'\\');

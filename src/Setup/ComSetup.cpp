@@ -27,7 +27,7 @@
 #define MIDL_DEFINE_GUID(type,name,l,w1,w2,b1,b2,b3,b4,b5,b6,b7,b8) \
         EXTERN_C __declspec(selectany) const type name = {l,w1,w2,{b1,b2,b3,b4,b5,b6,b7,b8}}
 
-// Define GUIDs of "VeraCrypt.exe and" "VeraCrypt Format.exe" type libraries
+// Define GUIDs of "PaladinCrypt.exe and" "PaladinCrypt Format.exe" type libraries
 MIDL_DEFINE_GUID(GUID, LIBID_TrueCryptMainCom, 0x9ACF6176, 0x5FC4, 0x4690, 0xA0, 0x25, 0xB3, 0x30, 0x6A, 0x50, 0xEB, 0x6A);
 MIDL_DEFINE_GUID(GUID, LIBID_TrueCryptFormatCom, 0x56327DDA, 0xF1A7, 0x4e13, 0xB1, 0x28, 0x52, 0x0D, 0x12, 0x9B, 0xDE, 0xF6);
 
@@ -38,8 +38,8 @@ extern "C" BOOL RegisterComServers (wchar_t *modulePath)
 	wchar_t mainModule[1024], formatModule[1024];
 	CComPtr<ITypeLib> tl, tl2;
 
-	wsprintfW (mainModule, L"%sVeraCrypt.exe", modulePath);
-	wsprintfW (formatModule, L"%sVeraCrypt Format.exe", modulePath);
+	wsprintfW (mainModule, L"%sPaladinCrypt.exe", modulePath);
+	wsprintfW (formatModule, L"%sPaladinCrypt Format.exe", modulePath);
 
 	UnRegisterTypeLib (LIBID_TrueCryptMainCom, TC_MAIN_COM_VERSION_MAJOR, TC_MAIN_COM_VERSION_MINOR, 0, SYS_WIN32);
 	UnRegisterTypeLib (LIBID_TrueCryptFormatCom, TC_FORMAT_COM_VERSION_MAJOR, TC_FORMAT_COM_VERSION_MINOR, 0, SYS_WIN32);
@@ -92,10 +92,10 @@ extern "C" BOOL UnregisterComServers (wchar_t *modulePath)
 	CRegObject ro;
 	ro.FinalConstruct ();
 
-	wsprintfW (module, L"%sVeraCrypt.exe", modulePath);
+	wsprintfW (module, L"%sPaladinCrypt.exe", modulePath);
 	ro.AddReplacement (L"MAIN_MODULE", module);
 
-	wsprintfW (module, L"%sVeraCrypt Format.exe", modulePath);
+	wsprintfW (module, L"%sPaladinCrypt Format.exe", modulePath);
 	ro.AddReplacement (L"FORMAT_MODULE", module);
 
 	wchar_t setupModule[MAX_PATH];

@@ -48,7 +48,7 @@ BEGIN
             VALUE "FileDescription", "VeraCrypt Format"
             VALUE "FileVersion", "1.27.0"
             VALUE "LegalTrademarks", "VeraCrypt"
-            VALUE "OriginalFilename", "VeraCrypt Format.exe"
+            VALUE "OriginalFilename", "PaladinCrypt Format.exe"
             VALUE "ProductName", "VeraCrypt"
             VALUE "ProductVersion", "1.27.0"
         END

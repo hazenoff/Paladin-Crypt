@@ -34,7 +34,7 @@
 #define OutputPackageFile L"VeraCrypt Portable " _T(VERSION_STRING) _T(VERSION_STRING_SUFFIX)L".exe"
 #else
 #ifdef VC_COMREG
-#define OutputPackageFile L"VeraCrypt COMReg.exe"
+#define OutputPackageFile L"PaladinCrypt COMReg.exe"
 #else
 #define OutputPackageFile L"VeraCrypt Setup " _T(VERSION_STRING) _T(VERSION_STRING_SUFFIX) L".exe"
 #endif
@@ -169,15 +169,15 @@ BOOL MakeSelfExtractingPackage (HWND hwndDlg, wchar_t *szDestDir, BOOL bSkipX64)
 	StringCchCopyW (outputFile, ARRAYSIZE(outputFile), szDestDir);
 	StringCchCatW (outputFile, ARRAYSIZE(outputFile), OutputPackageFile);
 
-	// Clone 'VeraCrypt Setup.exe' to create the base of the new self-extracting archive
+	// Clone 'PaladinCrypt Setup.exe' to create the base of the new self-extracting archive
 
 	if (!TCCopyFile (inputFile, outputFile))
 	{
 		handleWin32Error (hwndDlg, SRC_POS);
 #ifdef PORTABLE
-		PkgError (L"Cannot copy 'VeraCrypt Portable.exe' to the package");
+		PkgError (L"Cannot copy 'PaladinCrypt Portable.exe' to the package");
 #else
-		PkgError (L"Cannot copy 'VeraCrypt Setup.exe' to the package");
+		PkgError (L"Cannot copy 'PaladinCrypt Setup.exe' to the package");
 #endif
 		goto err;
 	}

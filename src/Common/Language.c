@@ -413,7 +413,7 @@ static BOOL LoadLanguageData (int resourceid, BOOL bForceSetPreferredLanguage, B
 	if (!langFound && incompatibleLangFound && !bForceSilent)
 	{
 		wchar_t message[2048];
-		StringCbPrintfW (message, sizeof (message), L"The selected language pack is for VeraCrypt %hs and is incompatible with VeraCrypt %hs. VeraCrypt will use English.\n\nInstall a compatible language pack in the Languages folder next to VeraCrypt.exe, or select English in Settings > Language.\n\nIf this followed a failed upgrade, run the new VeraCrypt installer again to complete the installation.",
+		StringCbPrintfW (message, sizeof (message), L"The selected language pack is for VeraCrypt %hs and is incompatible with VeraCrypt %hs. VeraCrypt will use English.\n\nInstall a compatible language pack in the Languages folder next to PaladinCrypt.exe, or select English in Settings > Language.\n\nIf this followed a failed upgrade, run the new VeraCrypt installer again to complete the installation.",
 			incompatibleVersion[0] ? incompatibleVersion : "(unknown version)", VERSION_STRING);
 		MessageBoxW (NULL, message, L"VeraCrypt", MB_ICONWARNING);
 	}

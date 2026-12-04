@@ -17,7 +17,7 @@ cd %SIGNINGPATH%
 
 
 rem sign using SHA-256
-signtool sign /v /a /f %SHA256PFXNAME% /p %SHA256PFXPASSWORD% /ac %SHA256PFXCA% /fd sha256 /tr http://rfc3161timestamp.globalsign.com/advanced /td SHA256 "..\Debug\Setup Files\paladincrypt-x64.sys" "..\Debug\Setup Files\paladincrypt-arm64.sys" "..\Debug\Setup Files\VeraCrypt-x64.exe" "..\Debug\Setup Files\VeraCrypt Format-x64.exe" "..\Debug\Setup Files\VeraCryptExpander-x64.exe" "..\Debug\Setup Files\VeraCrypt-arm64.exe" "..\Debug\Setup Files\VeraCrypt Format-arm64.exe" "..\Debug\Setup Files\VeraCryptExpander-arm64.exe" "..\Debug\Setup Files\VeraCrypt COMReg.exe"
+signtool sign /v /a /f %SHA256PFXNAME% /p %SHA256PFXPASSWORD% /ac %SHA256PFXCA% /fd sha256 /tr http://rfc3161timestamp.globalsign.com/advanced /td SHA256 "..\Debug\Setup Files\paladincrypt-x64.sys" "..\Debug\Setup Files\paladincrypt-arm64.sys" "..\Debug\Setup Files\PaladinCrypt-x64.exe" "..\Debug\Setup Files\PaladinCrypt Format-x64.exe" "..\Debug\Setup Files\PaladinCryptExpander-x64.exe" "..\Debug\Setup Files\PaladinCrypt-arm64.exe" "..\Debug\Setup Files\PaladinCrypt Format-arm64.exe" "..\Debug\Setup Files\PaladinCryptExpander-arm64.exe" "..\Debug\Setup Files\PaladinCrypt COMReg.exe"
 
 rem create setup and MSI
 cd "..\Debug\Setup Files\"
@@ -45,7 +45,7 @@ copy "..\..\Release\Setup Files\*.cat" .
 copy "..\..\Release\Setup Files\paladincrypt.inf" .
 del docs.zip
 tar -a -cf docs.zip docs
-"VeraCrypt Setup.exe" /p
+"PaladinCrypt Setup.exe" /p
 call build_msi_x64.bat %VC_VERSION_NBRE%
 del LICENSE
 del License.txt
