@@ -4994,7 +4994,7 @@ BOOL CALLBACK VolumePropertiesDlgProc (HWND hwndDlg, UINT msg, WPARAM wParam, LP
 			if (!bSysEnc && prop.mountDisabled)
 			{
 				// Virtual Device
-				StringCbPrintfW (szTmp, sizeof(szTmp), L"\\Device\\VeraCryptVolume%c", (wchar_t) prop.driveNo + L'A');
+				StringCbPrintfW (szTmp, sizeof(szTmp), L"\\Device\\PaladinCryptVolume%c", (wchar_t) prop.driveNo + L'A');
 				ListItemAdd (list, i, GetString ("VIRTUAL_DEVICE"));
 				ListSubItemSet (list, i++, 1, szTmp);
 			}

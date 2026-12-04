@@ -20,7 +20,7 @@ RULES = [
     ("xml-schema", re.compile(r"<(/?)xs:|<VeraCrypt>|</VeraCrypt>|name=\"VeraCrypt\""), None),
     ("keep-notice", re.compile(r"(?i)copyright|licen[cs]e|derived from|governed by|IDRIX|AM Crypto|Mounir|TrueCrypt"), None),
     ("url", re.compile(r"(?i)https?://[^\s\"']*veracrypt[^\s\"']*|veracrypt\.(fr|io|codeplex)"), None),
-    ("device-name", re.compile(r"\\\\Device\\\\VeraCrypt|\\\\DosDevices\\\\VeraCrypt|\\\\\\\\\.\\\\VeraCrypt|VeraCryptVolume"),
+    ("device-name", re.compile(r"\\\\Device\\\\VeraCrypt|\\\\DosDevices\\\\VeraCrypt|\\\\\\\\\.\\\\VeraCrypt|TC_UNIQUE_ID_PREFIX"),
      [(r"VeraCryptVolume", "PaladinCryptVolume"), (r"(\\\\(?:Device|DosDevices)\\\\|\\\\\\\\\.\\\\)VeraCrypt", r"\1PaladinCrypt")]),
     ("driver-service", re.compile(r"(?i:veracrypt(-x64|-x86|-arm64)?\.sys)|\"veracrypt\"|Services\\\\veracrypt"),
      [(r"veracrypt(-x64|-x86|-arm64)?\.sys", r"paladincrypt\1.sys"), (r"\"veracrypt\"", "\"paladincrypt\""),

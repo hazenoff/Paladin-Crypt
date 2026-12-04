@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Rebrand guard
+        run: python3 -I paladin/tools/check_rebrand.py
       - name: Build liboqs 0.16.0 (test oracle only)
         run: |
           git clone -q --depth 1 -b 0.16.0 https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs
