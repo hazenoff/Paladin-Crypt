@@ -70,5 +70,11 @@ check(bool(m) and int(m.group(1)) == len("paladincrypt"), "2.1b filter search le
 signed = [f for f in os.listdir(os.path.join(SRC, "Release", "Setup Files")) if f.lower().startswith("veracrypt") and f.lower().endswith((".sys", ".cat"))]
 check(not signed, "2.1b no IDRIX-signed VeraCrypt driver binaries in Setup Files (%s)" % (signed or "none"))
 
+# ---- 2.1c registry (app settings, uninstall entry, MSI marker, volume file class, AppUserModelID)
+old_reg = re.compile(r'(?i)(?:Software|Uninstall|Classes)(?:\\\\|\\)VeraCrypt|L"VeraCryptVolume"|AMCrypto\.VeraCrypt')
+hits = grep_src(old_reg, (".c", ".cpp", ".h", ".wxs"))
+check(not hits, "2.1c no VeraCrypt registry keys / file class / AppUserModelID (%s)" % (", ".join(hits[:5]) or "none"))
+check('#define TC_APPLICATION_ID\tL"Paladin.PaladinCrypt"' in text("src/Common/Dlgcode.h"), "2.1c TC_APPLICATION_ID = Paladin.PaladinCrypt")
+
 print("%s: %d failure(s)" % ("FAILED" if fails else "OK", len(fails)))
 sys.exit(1 if fails else 0)

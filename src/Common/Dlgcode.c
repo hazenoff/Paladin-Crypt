@@ -3916,7 +3916,7 @@ void ShowSetupNotifications (HWND hwndDlg)
 
 	GUID acknowledged = {};
 	HKEY key;
-	if (RegOpenKeyExW (HKEY_CURRENT_USER, L"Software\\VeraCrypt", 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
+	if (RegOpenKeyExW (HKEY_CURRENT_USER, L"Software\\PaladinCrypt", 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
 	{
 		DWORD size = sizeof (acknowledged);
 		DWORD error = RegGetValueW (key, NULL, L"SetupNotificationAcknowledged", RRF_RT_REG_BINARY, NULL, &acknowledged, &size);
@@ -3947,7 +3947,7 @@ void ShowSetupNotifications (HWND hwndDlg)
 				Applink ("releasenotes");
 		}
 	}
-	if (RegCreateKeyExW (HKEY_CURRENT_USER, L"Software\\VeraCrypt", 0, NULL,
+	if (RegCreateKeyExW (HKEY_CURRENT_USER, L"Software\\PaladinCrypt", 0, NULL,
 		REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, NULL, &key, NULL) == ERROR_SUCCESS)
 	{
 		RegSetValueExW (key, L"SetupNotificationAcknowledged", 0, REG_BINARY,
@@ -4191,7 +4191,7 @@ void InitApp (HINSTANCE hInstance, wchar_t *lpszCommandLine)
 	{
 		// check if user selected a language during installation
 		WCHAR uiLang[6];
-		ReadRegistryString (L"Software\\VeraCrypt", L"SetupUILanguage", L"", uiLang, sizeof (uiLang));
+		ReadRegistryString (L"Software\\PaladinCrypt", L"SetupUILanguage", L"", uiLang, sizeof (uiLang));
 		if (0 < WideCharToMultiByte (CP_ACP, 0, uiLang, -1, langId, sizeof (langId), NULL, NULL))
 		{
 			SetPreferredLangId (langId);
@@ -4201,7 +4201,7 @@ void InitApp (HINSTANCE hInstance, wchar_t *lpszCommandLine)
 
 #ifndef VCEXPANDER
 	// delete the registry key created by the installer (if any)
-	DeleteRegistryKey (HKEY_CURRENT_USER, L"Software\\VeraCrypt");
+	DeleteRegistryKey (HKEY_CURRENT_USER, L"Software\\PaladinCrypt");
 #endif
 
 #endif
@@ -10800,8 +10800,8 @@ BOOL IsNonInstallMode ()
 
 	// The following test checks whether the MSI is installed, which means we're not in portable mode.
 	// The ProductGUID is read from registry.
-    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\VeraCrypt_MSI", 0, KEY_QUERY_VALUE | KEY_WOW64_32KEY, &hkey) == ERROR_SUCCESS ||
-        RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\VeraCrypt_MSI", 0, KEY_QUERY_VALUE, &hkey) == ERROR_SUCCESS)
+    if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\PaladinCrypt_MSI", 0, KEY_QUERY_VALUE | KEY_WOW64_32KEY, &hkey) == ERROR_SUCCESS ||
+        RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\PaladinCrypt_MSI", 0, KEY_QUERY_VALUE, &hkey) == ERROR_SUCCESS)
     {
         if (ERROR_SUCCESS == RegQueryValueExW(hkey, L"ProductGuid", 0, NULL, (LPBYTE)szBuffer, &dwBufferSize))
         {
@@ -10823,7 +10823,7 @@ BOOL IsNonInstallMode ()
 
 	// The following test may be unreliable in some cases (e.g. after the user selects restore "Last Known Good
 	// Configuration" from the Windows boot menu).
-	if (RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\VeraCrypt", 0, KEY_READ | KEY_WOW64_32KEY, &hkey) == ERROR_SUCCESS)
+	if (RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PaladinCrypt", 0, KEY_READ | KEY_WOW64_32KEY, &hkey) == ERROR_SUCCESS)
 	{
 		RegCloseKey (hkey);
 		return FALSE;
@@ -15243,7 +15243,7 @@ void GetInstallationPath (HWND hwndDlg, wchar_t* szInstallPath, DWORD cchSize, B
 	}
 
 	// Determine if VeraCrypt is already installed and try to determine its "Program Files" location
-	if (!bInstallPathDetermined && RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\VeraCrypt", 0, KEY_READ | KEY_WOW64_32KEY, &hkey) == ERROR_SUCCESS)
+	if (!bInstallPathDetermined && RegOpenKeyEx (HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PaladinCrypt", 0, KEY_READ | KEY_WOW64_32KEY, &hkey) == ERROR_SUCCESS)
 	{
 		/* Default 'UninstallString' registry strings written by VeraCrypt:
 		------------------------------------------------------------------------------------

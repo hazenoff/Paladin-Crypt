@@ -1123,7 +1123,7 @@ BOOL CALLBACK MainDialogProc (HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lPa
 		{
 			WCHAR langId[6];
 			MultiByteToWideChar (CP_ACP, 0, GetPreferredLangId(), -1, langId, ARRAYSIZE (langId));
-			WriteRegistryString (L"Software\\VeraCrypt", L"SetupUILanguage", langId);
+			WriteRegistryString (L"Software\\PaladinCrypt", L"SetupUILanguage", langId);
 		}
 
 		bInProgress = FALSE;

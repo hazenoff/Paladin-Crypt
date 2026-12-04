@@ -11081,7 +11081,7 @@ static void SystemFavoritesServiceLogBootLoaderUpdateError (const wchar_t *opera
 		if (!error->ErrMsg.empty ())
 			message += L" " + error->ErrMsg;
 		if (IsUnsupportedEfiSecureBootDbException (*error))
-			message += L" Secure Boot policy could not be validated for a supported loader set. The existing loader was retained. See HKLM\\SOFTWARE\\VeraCrypt\\Diagnostics\\EfiBootLoader for the selection reason.";
+			message += L" Secure Boot policy could not be validated for a supported loader set. The existing loader was retained. See HKLM\\SOFTWARE\\PaladinCrypt\\Diagnostics\\EfiBootLoader for the selection reason.";
 	}
 	else if (const SystemException *systemError = dynamic_cast<const SystemException *> (&e))
 	{

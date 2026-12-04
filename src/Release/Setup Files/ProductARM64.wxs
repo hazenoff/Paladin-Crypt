@@ -2496,7 +2496,7 @@
 				
 				<RegistryValue
 					Root="HKCU"
-					Key="Software\VeraCrypt_MSI"
+					Key="Software\PaladinCrypt_MSI"
 					Name="VCDesktopShortcutInstalled"
 					Type="integer"
 					Value="1"
@@ -2525,7 +2525,7 @@
 				
 				<RegistryValue 
 					Root="HKCU" 
-					Key="Software\VeraCrypt_MSI" 
+					Key="Software\PaladinCrypt_MSI" 
 					Name="VCStartMenuShortcutInstalledStable"
 					Type="integer" 
 					Value="1" 
@@ -2549,7 +2549,7 @@
 				
 				<RegistryValue 
 					Root="HKCU" 
-					Key="Software\VeraCrypt_MSI" 
+					Key="Software\PaladinCrypt_MSI" 
 					Name="VCExpanderStartMenuShortcutInstalledStable"
 					Type="integer" 
 					Value="1" 
@@ -2572,7 +2572,7 @@
 				
 				<RegistryValue 
 					Root="HKCU" 
-					Key="Software\VeraCrypt_MSI" 
+					Key="Software\PaladinCrypt_MSI" 
 					Name="VCWebsiteStartMenuShortcutInstalledStable"
 					Type="integer" 
 					Value="1" 
@@ -2595,9 +2595,9 @@
 				<Condition>REGISTERVCFILEEXT</Condition>
 				
 				<!-- MSI already removes all values and subkeys that it creates : no need to set Action="createAndRemoveOnUninstall" -->
-				<RegistryKey 		Root="HKLM" Key="SOFTWARE\Classes\VeraCryptVolume" >
+				<RegistryKey 		Root="HKLM" Key="SOFTWARE\Classes\PaladinCryptVolume" >
 					<RegistryValue 	Type="string" Value="VeraCrypt Volume" KeyPath="yes" />
-					<RegistryValue 	Type="string" Name="AppUserModelID" Value="AMCrypto.VeraCrypt" KeyPath="no" />
+					<RegistryValue 	Type="string" Name="AppUserModelID" Value="Paladin.PaladinCrypt" KeyPath="no" />
 				</RegistryKey>
 			</Component>
 		  
@@ -2607,7 +2607,7 @@
 				<Condition>REGISTERVCFILEEXT</Condition>
 			
 				<!-- MSI already removes all values and subkeys that it creates : no need to set Action="createAndRemoveOnUninstall" -->
-				<RegistryKey 		Root="HKLM" Key="SOFTWARE\Classes\VeraCryptVolume\DefaultIcon" >
+				<RegistryKey 		Root="HKLM" Key="SOFTWARE\Classes\PaladinCryptVolume\DefaultIcon" >
 					<RegistryValue 	Type="string" Value="[APPLICATIONROOTFOLDER]VeraCrypt.exe,1" KeyPath="yes" />
 				</RegistryKey>
 			</Component>
@@ -2618,7 +2618,7 @@
 				<Condition>REGISTERVCFILEEXT</Condition>
 			
 				<!-- MSI already removes all values and subkeys that it creates : no need to set Action="createAndRemoveOnUninstall" -->
-				<RegistryKey 		Root="HKLM" Key="SOFTWARE\Classes\VeraCryptVolume\Shell\open\command" >
+				<RegistryKey 		Root="HKLM" Key="SOFTWARE\Classes\PaladinCryptVolume\Shell\open\command" >
 					<RegistryValue 	Type="string" Value="&quot;[APPLICATIONROOTFOLDER]VeraCrypt.exe&quot; /v &quot;%1&quot;" KeyPath="yes" />
 				</RegistryKey>
 			</Component>
@@ -2637,7 +2637,7 @@
 			<Component Id="VeraCrypt_ProductGUID" Guid="{C8F09E5D-47CE-4FCE-BF4D-853C56AA20C6}" Win64="yes">
 				
 				<!-- MSI already removes all values and subkeys that it creates : no need to set Action="createAndRemoveOnUninstall" -->
-				<RegistryKey 		Root="HKLM" Key="SOFTWARE\VeraCrypt_MSI" >
+				<RegistryKey 		Root="HKLM" Key="SOFTWARE\PaladinCrypt_MSI" >
 					<RegistryValue 	Type="string" Name="ProductGuid" Value="$(var.ProductGuid)" KeyPath="yes" />
 				</RegistryKey>
 			</Component>
