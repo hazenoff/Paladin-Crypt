@@ -4,7 +4,7 @@
   PC_LIBOQS=/path/liboqs.so python3 -I paladin/tests/test_ref.py            # run all tests
   PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-vectors DIR    # (re)write golden vectors
   PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --check-vectors DIR    # vectors still open/verify
-  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-l4-vectors DIR # add/replace V6/V7 only
+  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-l4-vectors DIR # add/replace V6-V9 only
 """
 import hashlib, json, os, struct, sys, unittest
 
@@ -331,6 +331,55 @@ class L4Layers(unittest.TestCase):
         self.assertEqual(len(P.l4_crypt(0x44, bytes(32), (1 << 64) - 1, bytes(512))), 512)   # last unit is fine
 
 
+class KeyFiles(unittest.TestCase):
+    PW = b"key file pw"
+
+    def test_roundtrip_all_types(self):
+        k, sg = key(1), signer()
+        cases = [(P.KF_RECIPIENT_PRIV, k), (P.KF_RECIPIENT_PUB, k["pk"]), (P.KF_SIGNER_PRIV, sg), (P.KF_SIGNER_PUB, signer_pk(sg))]
+        sizes = {1: 19562, 2: 8901, 3: 7872, 4: 2720}
+        for kind, obj in cases:
+            f = P.keyfile_write(kind, obj, self.PW, FAST)
+            self.assertEqual(len(f), sizes[kind])
+            self.assertEqual(P.keyfile_read(f, self.PW), (kind, obj))
+
+    def test_private_file_is_protected(self):
+        k = key(1)
+        f = P.keyfile_write(P.KF_RECIPIENT_PRIV, k, self.PW, FAST)
+        self.assertNotIn(k["sk"][1][:64], f)                       # secret not in clear
+        for pw in (b"", b"wrong"):
+            with self.assertRaises(P.PcError):
+                P.keyfile_read(f, pw)
+        with self.assertRaises(P.PcError):
+            P.keyfile_write(P.KF_RECIPIENT_PRIV, k, b"", FAST)     # no unprotected private key files
+
+    def test_tamper_anywhere(self):
+        f = P.keyfile_write(P.KF_SIGNER_PRIV, signer(), self.PW, FAST)
+        for pos in (0, 5, 7, 9, 13, 20, 40, 2700, 2730, 2800, 5000, len(f) - 1):
+            g = bytearray(f); g[pos] ^= 1
+            with self.assertRaises(P.PcError, msg=pos):
+                P.keyfile_read(bytes(g), self.PW)
+        for bad in (f[:-1], f + b"\0"):
+            with self.assertRaises(P.PcError):
+                P.keyfile_read(bad, self.PW)
+
+    def test_header_fields_enforced(self):
+        f = bytearray(P.keyfile_write(P.KF_RECIPIENT_PUB, key(1)["pk"]))
+        for off, val in ((4, b"\x00\x02"), (6, b"\x00\x09"), (8, b"\x00\x00\x00\x01"), (20, b"\x01")):
+            g = bytearray(f); g[off:off + len(val)] = val
+            with self.assertRaises(P.PcError, msg=off):
+                P.keyfile_read(bytes(g))
+        for cost in ((0, 65536), (256, 65536), (3, 8191), (3, (4 << 20) + 1)):
+            with self.assertRaises(P.PcError):
+                P.keyfile_write(P.KF_RECIPIENT_PRIV, key(1), self.PW, cost)
+
+    def test_keys_from_files_work(self):
+        _, k = P.keyfile_read(P.keyfile_write(P.KF_RECIPIENT_PRIV, key(1), self.PW, FAST), self.PW)
+        _, pk = P.keyfile_read(P.keyfile_write(P.KF_RECIPIENT_PUB, key(1)["pk"]))
+        r, ms = P.seal_region(META, password=b"pw", argon=FAST, recipients=[pk])
+        self.assertEqual(P.open_region(r, password=b"pw", argon=FAST, key=k)[1], ms)
+
+
 def l4_vectors():
     out = []
     for vid, lid in (("V6", 0x43), ("V7", 0x44)):
@@ -345,13 +394,26 @@ def l4_vectors():
     return out
 
 
+def keyfile_vectors(d):
+    """V8 recipient private key file (deterministic salt), V9 recipient public key file; key = recipient1.json."""
+    k = load_key(d, "recipient1.json")
+    f8 = P.keyfile_write(P.KF_RECIPIENT_PRIV, k, b"Paladin Crypt V8", FAST, rnd=det_rng(b"PC-V8"))
+    f9 = P.keyfile_write(P.KF_RECIPIENT_PUB, k["pk"])
+    open(os.path.join(d, "v8-recipient1.pqk"), "wb").write(f8)
+    open(os.path.join(d, "v9-recipient1-public.pqk"), "wb").write(f9)
+    return [{"id": "V8", "mode": "keyfile", "deterministic": True, "seed": "PC-V8", "file": "v8-recipient1.pqk",
+             "password": "Paladin Crypt V8", "recipient": "recipient1.json", "sha3_256": hashlib.sha3_256(f8).hexdigest()},
+            {"id": "V9", "mode": "keyfile", "deterministic": True, "file": "v9-recipient1-public.pqk",
+             "recipient": "recipient1.json", "sha3_256": hashlib.sha3_256(f9).hexdigest()}]
+
+
 def write_l4_vectors(d):
-    """Add/replace only V6/V7 in an existing vectors.json (V3/V4 are random artifacts: never regenerated)."""
+    """Add/replace only V6-V9 in an existing vectors.json (V3/V4 are random artifacts: never regenerated)."""
     p = os.path.join(d, "vectors.json")
     v = json.load(open(p))
-    v["vectors"] = [x for x in v["vectors"] if x["id"] not in ("V6", "V7")] + l4_vectors()
+    v["vectors"] = [x for x in v["vectors"] if x["id"] not in ("V6", "V7", "V8", "V9")] + l4_vectors() + keyfile_vectors(d)
     json.dump(v, open(p, "w"), indent=1)
-    print("wrote V6/V7 to", p)
+    print("wrote V6-V9 to", p)
 
 
 # ---------------------------------------------------------------- golden vectors
@@ -399,7 +461,7 @@ def write_vectors(d):
     out["vectors"].append({"id": "V5", "mode": "combiner", "deterministic": True,
                            "inputs": "ss_x=0x11*32 ss_m=0x22*32 ss_h=0x33*32 pk_x=0x01*32 ct_x=0x04*32 pk_m=0x02*1568 ct_m=0x05*1568 pk_h=0x03*7237 ct_h=0x06*14421",
                            "ss": P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), pk, z(32, 4), z(1568, 5), z(14421, 6)).hex()})
-    out["vectors"] += l4_vectors()
+    out["vectors"] += l4_vectors() + keyfile_vectors(d)
     json.dump(out, open(os.path.join(d, "vectors.json"), "w"), indent=1)
     print("wrote", len(out["vectors"]), "vectors to", d)
 
@@ -419,6 +481,13 @@ def check_vectors(d):
                 got = P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), (z(32, 1), z(1568, 2), z(7237, 3)),
                                 z(32, 4), z(1568, 5), z(14421, 6)).hex()
                 ok = got == x["ss"]
+            elif x["mode"] == "keyfile":
+                f = open(os.path.join(d, x["file"]), "rb").read()
+                k = load_key(d, x["recipient"])
+                kind, got = P.keyfile_read(f, x.get("password", "").encode())
+                ok = hashlib.sha3_256(f).hexdigest() == x["sha3_256"] and got == (k if kind == P.KF_RECIPIENT_PRIV else k["pk"])
+                if "seed" in x:
+                    ok = ok and P.keyfile_write(kind, k, x["password"].encode(), FAST, rnd=det_rng(x["seed"].encode())) == f
             elif x["mode"] == "L4":
                 c = P.l4_crypt(x["layer"], L4_KEYS[x["layer"]], x["unit"], L4_PLAIN)
                 ok = (hashlib.sha3_256(c).hexdigest() == x["ct_sha3_256"] and c[:64].hex() == x["ct_first64"]

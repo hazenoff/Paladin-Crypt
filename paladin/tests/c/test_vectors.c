@@ -128,6 +128,28 @@ int main(int argc, char **argv)
 		      && pc_l4_encrypt(PC_L4_THREEFISH, key, 144, 0, buf, 100) == PC_ERR_ARG
 		      && pc_l4_encrypt(0x40, key, 64, 0, buf, 512) == PC_ERR_UNKNOWN_ALG, "L4 bad input refused");
 	}
+	{	/* PQK1 key files: V8 (private, deterministic salt) and V9 (public); sha3 values from vectors.json */
+		const char *v8_sha3 = "6271d9836585d0f4c0d3aafc9a8dcbd4e0176356b0a7c6f7742472da9d974772", *v9_sha3 = "756695e7467c750a86924fb621408e6d3a031f914fb3318643189d630e9e376e";
+		uint8_t *f8 = slurp(argv[1], "v8-recipient1.pqk", PC_KF_RPUB + PC_KF_RSEC + 128 + PC_TAG);
+		uint8_t *f9 = slurp(argv[1], "v9-recipient1-public.pqk", PC_KF_RPUB + 64);
+		uint8_t *w = malloc(PC_KF_RPUB + PC_KF_RSEC + 128 + PC_TAG), hh[32];
+		pc_privkey *rk = malloc(sizeof(*rk));
+		pc_pubkey *rp = malloc(sizeof(*rp));
+		int kind = 0, n8 = pc_keyfile_size(PC_KF_RECIPIENT_PRIV), n9 = pc_keyfile_size(PC_KF_RECIPIENT_PUB);
+		char hx3[80];
+		r = pc_keyfile_read(f8, (size_t)n8, (const uint8_t *)"Paladin Crypt V8", 16, &kind, rk, sizeof(*rk));
+		CHECK(r == 0 && kind == PC_KF_RECIPIENT_PRIV && !memcmp(rk, k, sizeof(*rk)), "V8 key file read (recipient private)");
+		CHECK(pc_keyfile_read(f8, (size_t)n8, (const uint8_t *)"wrong", 5, &kind, rk, sizeof(*rk)) == PC_ERR_AUTH, "V8 wrong password refused");
+		pc_t_rng_det((const uint8_t *)"PC-V8", 5);
+		r = pc_keyfile_write(w, (size_t)n8, PC_KF_RECIPIENT_PRIV, k, sizeof(*k), (const uint8_t *)"Paladin Crypt V8", 16, 3, 65536);
+		pc_t_rng_urandom();
+		pc_sha3_256(hh, w, (size_t)n8); hex(hx3, hh, 32);
+		CHECK(r == n8 && !strcmp(hx3, v8_sha3) && !memcmp(w, f8, (size_t)n8), "V8 key file write byte-exact");
+		r = pc_keyfile_read(f9, (size_t)n9, NULL, 0, &kind, rp, sizeof(*rp));
+		pc_sha3_256(hh, f9, (size_t)n9); hex(hx3, hh, 32);
+		CHECK(r == 0 && kind == PC_KF_RECIPIENT_PUB && !memcmp(rp, &k->pk, sizeof(*rp)) && !strcmp(hx3, v9_sha3), "V9 public key file");
+		free(f8); free(f9); free(w); free(rk); free(rp);
+	}
 	free(v1); free(v3); free(v4); free(k);
 	printf("%s: %d failure(s)\n", failures ? "FAILED" : "OK", failures);
 	return failures ? 1 : 0;

@@ -102,7 +102,11 @@ def k_pw(password, keyfile_hash, salt, t_cost, m_cost):
 
 
 def header_keys(ikm, salt):
-    k = hkdf(ikm, salt, b"PQV1 hdr", 168)
+    return header_keys_label(ikm, salt, b"PQV1 hdr")
+
+
+def header_keys_label(ikm, salt, label):
+    k = hkdf(ikm, salt, label, 168)
     return {"k_aes": k[0:32], "ctr0": k[32:48], "k_xc": k[48:80], "n_xc": k[80:104], "k_mac": k[104:168]}
 
 
@@ -299,6 +303,87 @@ def try_slots(slots, key, wrap_label, extra):
         if hmac.compare_digest(sha3_256(b"PQV1 chk", secret), check):
             return secret
     raise PcError("no keyslot opens with this key")
+
+
+# ---------------------------------------------------------------- key files (PQK1, spec section 5.4)
+KF_MAGIC = b"PQK1"
+KF_VERSION = 1
+KF_RECIPIENT_PRIV, KF_RECIPIENT_PUB, KF_SIGNER_PRIV, KF_SIGNER_PUB = 1, 2, 3, 4
+KF_PUBLEN = {1: 8837, 2: 8837, 3: 2656, 4: 2656}
+KF_SECLEN = {1: 10533, 3: 5024}
+KF_T_MAX, KF_M_MIN, KF_M_MAX = 255, 8192, 4 << 20      # Argon2id bounds for key files (KiB)
+
+
+def _kf_split(kind, key):
+    """-> (public bytes, secret bytes or None). Recipient key: {'pk': (x,m,h), 'sk': (x,m,h)};
+    signer key: ((pk_mldsa, sk_mldsa), (pk_slh, sk_slh)) as signer pairs; public-only: the pk tuple."""
+    if kind == KF_RECIPIENT_PRIV:
+        return b"".join(key["pk"]), b"".join(key["sk"])
+    if kind == KF_RECIPIENT_PUB:
+        return b"".join(key), None
+    if kind == KF_SIGNER_PRIV:
+        return key[0][0] + key[1][0], key[0][1] + key[1][1]
+    if kind == KF_SIGNER_PUB:
+        return key[0] + key[1], None
+    raise PcError("unknown key file type %d" % kind)
+
+
+def _kf_join(kind, pub, sec):
+    if kind in (KF_RECIPIENT_PRIV, KF_RECIPIENT_PUB):
+        pk = (pub[:32], pub[32:1600], pub[1600:])
+        return {"pk": pk, "sk": (sec[:32], sec[32:3200], sec[3200:])} if sec is not None else pk
+    pk = (pub[:2592], pub[2592:])
+    return ((pk[0], sec[:4896]), (pk[1], sec[4896:])) if sec is not None else pk
+
+
+def keyfile_write(kind, key, password=b"", argon=(3, 65536), rnd=os.urandom):
+    """PQK1 key file. Private files are always password-protected (Argon2id cost stored in the file)."""
+    pub, sec = _kf_split(kind, key)
+    if len(pub) != KF_PUBLEN[kind] or (sec is not None and len(sec) != KF_SECLEN[kind]):
+        raise PcError("key size")
+    t, m = argon if sec is not None else (0, 0)
+    if sec is not None and (not password or not 1 <= t <= KF_T_MAX or not KF_M_MIN <= m <= KF_M_MAX):
+        raise PcError("private key files need a password and Argon2id cost in bounds")
+    head = struct.pack(">4sHHII16x", KF_MAGIC, KF_VERSION, kind, t, m) + pub + sha3_256(pub)
+    if sec is None:
+        return head
+    salt = rnd(SALT)
+    keys = header_keys_label(k_pw(password, None, salt, t, m), salt, b"PQK1 key")
+    c = header_crypt(keys, sec)
+    data = head + salt + c
+    return data + kmac256(keys["k_mac"], data, b"PQK1 key")
+
+
+def keyfile_read(data, password=b""):
+    """-> (kind, key). Raises PcError on any problem; the tag is checked before the secret is decrypted."""
+    if len(data) < 32 or data[:4] != KF_MAGIC:
+        raise PcError("not a Paladin Crypt key file")
+    _, ver, kind, t, m = struct.unpack(">4sHHII", data[:16])
+    if ver > KF_VERSION:
+        raise PcError("key file version too new")
+    if kind not in KF_PUBLEN or any(data[16:32]):
+        raise PcError("bad key file header")
+    p = KF_PUBLEN[kind]
+    priv = kind in KF_SECLEN
+    want = 64 + p + (SALT + KF_SECLEN[kind] + TAG if priv else 0)
+    if len(data) != want:
+        raise PcError("key file size")
+    pub = data[32:32 + p]
+    if not hmac.compare_digest(sha3_256(pub), data[32 + p:64 + p]):
+        raise PcError("key file fingerprint mismatch")
+    if not priv:
+        if t or m:
+            raise PcError("bad key file header")
+        return kind, _kf_join(kind, pub, None)
+    if not 1 <= t <= KF_T_MAX or not KF_M_MIN <= m <= KF_M_MAX:
+        raise PcError("key file Argon2id cost out of bounds")
+    if not password:
+        raise PcError("password required")
+    salt = data[64 + p:128 + p]
+    keys = header_keys_label(k_pw(password, None, salt, t, m), salt, b"PQK1 key")
+    if not hmac.compare_digest(kmac256(keys["k_mac"], data[:-TAG], b"PQK1 key"), data[-TAG:]):
+        raise PcError("wrong password or damaged key file")
+    return kind, _kf_join(kind, pub, header_crypt(keys, data[128 + p:-TAG]))
 
 
 # ---------------------------------------------------------------- body

@@ -120,6 +120,28 @@ int pc_l4_decrypt(uint8_t lid, const uint8_t *key, size_t keylen, uint64_t unit,
 void pc_threefish1024_encrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
 void pc_threefish1024_decrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
 
+/* PQK1 key files (spec 5.4). key/keysize: pc_privkey (1), pc_pubkey (2), pc_sigkey (3), pc_sigpub (4).
+ * Private files need a non-empty password; Argon2id cost (t, m KiB) is stored in the file and bounded.
+ * write returns the file size (pc_keyfile_size) or <0; read returns PC_OK and sets *kind_out (also on
+ * PC_ERR_ARG for a key_out of the wrong size, so a caller can ask first with key_out = NULL). */
+#define PC_KF_VERSION          1
+#define PC_KF_RECIPIENT_PRIV   1
+#define PC_KF_RECIPIENT_PUB    2
+#define PC_KF_SIGNER_PRIV      3
+#define PC_KF_SIGNER_PUB       4
+#define PC_KF_RPUB  (PC_X_PK + PC_M_PK + PC_H_PK)     /* 8837 */
+#define PC_KF_RSEC  (PC_X_SK + PC_M_SK + PC_H_SK)     /* 10533 */
+#define PC_KF_SPUB  (PC_D_PK + PC_S_PK)               /* 2656 */
+#define PC_KF_SSEC  (PC_D_SK + PC_S_SK)               /* 5024 */
+#define PC_KF_T_MAX 255u
+#define PC_KF_M_MIN 8192u
+#define PC_KF_M_MAX (4u << 20)
+int pc_keyfile_size(int kind);
+int pc_keyfile_write(uint8_t *out, size_t outcap, int kind, const void *key, size_t keysize,
+                     const uint8_t *pw, size_t pwlen, uint32_t t, uint32_t m);
+int pc_keyfile_read(const uint8_t *in, size_t len, const uint8_t *pw, size_t pwlen,
+                    int *kind_out, void *key_out, size_t keysize);
+
 /* hybrid KEM combiner (exposed for vectors) */
 void pc_combine(uint8_t ss[64], const uint8_t ss_x[32], const uint8_t ss_m[32], const uint8_t ss_h[32],
                 const pc_pubkey *pk, const uint8_t *ct_x, const uint8_t *ct_m, const uint8_t *ct_h);

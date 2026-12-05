@@ -146,6 +146,32 @@ T      = KMAC256(k_mac, salt || N || keyslots || C, 512, "PQV1 hdr")
 Body carries MS at offset 64 and the KEYPAIR_ONLY flag (must match). The UI warns: this mode shows it is
 a Paladin Crypt keypair volume.
 
+### 5.4 Key files (PQK1) -- normative since 0.2.5
+Recipient keys (modes P+K and K) and header-signer keys live in PQK1 files. Key files are NOT deniable (magic in
+clear); the volume they open still is (P+K). Integers big-endian.
+```
+off   size  field
+0     4     magic "PQK1"
+4     2     version = 1 (higher -> refuse)
+6     2     type: 1 recipient private, 2 recipient public, 3 signer private, 4 signer public
+8     4     Argon2id t   (private: 1..255; public: 0)
+12    4     Argon2id m KiB (private: 8,192..4,194,304; public: 0)
+16    16    reserved, zero
+32    P     public key: recipient pk_x||pk_m||pk_h (P = 8,837) | signer pk_mldsa||pk_slh (P = 2,656)
+32+P  32    fpr = SHA3-256(public key)  (= keyslot fpr / signature-block signer fpr)
+--- public file ends: 64 + P bytes (8,901 / 2,720) ---
+64+P  64    salt
+128+P S     secret key, encrypted (S = 10,533 recipient sk_x||sk_m||sk_h | 5,024 signer sk_mldsa||sk_slh)
+...   64    T
+K    = Argon2id(password, salt, t, m, p=1, 64)          password required (no unprotected private key files)
+keys = HKDF-SHA3-512(K, salt, "PQK1 key", 168) = k_aes | ctr0 | k_xc | n_xc | k_mac   (as the header, section 4)
+ct   = XChaCha20(k_xc, n_xc)(AES-256-CTR(k_aes, ctr0)(secret))
+T    = KMAC256(k_mac, file[0 .. 128+P+S), 512, "PQK1 key")       verify T BEFORE decrypting
+```
+Private file sizes: recipient 19,562, signer 7,872. Reader refuses: wrong magic/size/type, reserved non-zero,
+fpr mismatch, cost out of bounds, public file with non-zero cost, bad tag. Vectors: V8 (recipient private,
+deterministic salt), V9 (recipient public).
+
 ## 6. Signature block (optional, SIGNED flag)
 At the end of the keyslot table: signer fpr = SHA3-256(pk_mldsa || pk_slh) [32] || ML-DSA-87 sig [4,627] ||
 SLH-DSA-SHAKE-256s sig [29,792], both over "PQV1 sig" || body[0 .. start of block). The opener must be

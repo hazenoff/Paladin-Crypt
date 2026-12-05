@@ -212,8 +212,71 @@ class L4(unittest.TestCase):
     def test_c_vector_constants_match_vectors_json(self):
         v = {x["id"]: x for x in json.load(open(os.path.join(VEC, "vectors.json")))["vectors"]}
         src = open(os.path.join(HERE, "c", "test_vectors.c")).read()
-        for h in [v["V6"]["ct_sha3_256"], v["V7"]["ct_sha3_256"]] + [k["ct"] for k in v["V6"]["threefish_kat"]]:
+        for h in [v["V6"]["ct_sha3_256"], v["V7"]["ct_sha3_256"], v["V8"]["sha3_256"], v["V9"]["sha3_256"]] + \
+                [k["ct"] for k in v["V6"]["threefish_kat"]]:
             self.assertIn('"%s"' % h, src)
+
+
+def c_kf_write(kind, obj, pw=b"", argon=FAST):
+    """obj: ctypes key struct; returns (rc, bytes)."""
+    n = L.pc_keyfile_size(kind)
+    out = buf(max(n, 1))
+    r = L.pc_keyfile_write(out, C.c_size_t(n), kind, C.byref(obj), C.c_size_t(C.sizeof(obj)), pw, C.c_size_t(len(pw)),
+                           C.c_uint32(argon[0]), C.c_uint32(argon[1]))
+    return r, out.raw[:n]
+
+
+def c_kf_read(data, pw, cls):
+    kind, obj = C.c_int(0), cls()
+    r = L.pc_keyfile_read(data, C.c_size_t(len(data)), pw, C.c_size_t(len(pw)), C.byref(kind), C.byref(obj), C.c_size_t(C.sizeof(obj)))
+    return r, kind.value, obj
+
+
+class KeyFiles(unittest.TestCase):
+    PW = b"kf pw"
+
+    def test_sizes(self):
+        self.assertEqual([L.pc_keyfile_size(k) for k in (1, 2, 3, 4, 5)], [19562, 8901, 7872, 2720, -1])
+
+    def test_c_writes_reference_reads(self):
+        k, sg = TR.key(1), TR.signer()
+        for kind, obj, want in ((1, priv_from(k), k), (2, pub_from(k["pk"]), k["pk"]),
+                                (3, sigkey_from(sg), sg), (4, sigpub_from(sg), TR.signer_pk(sg))):
+            r, f = c_kf_write(kind, obj, self.PW)
+            self.assertEqual(r, len(f))
+            self.assertEqual(P.keyfile_read(f, self.PW), (kind, want))
+
+    def test_reference_writes_c_reads(self):
+        k, sg = TR.key(1), TR.signer()
+        for kind, obj, cls, ref in ((1, k, Priv, priv_from(k)), (2, k["pk"], Pub, pub_from(k["pk"])),
+                                    (3, sg, SigKey, sigkey_from(sg)), (4, TR.signer_pk(sg), SigPub, sigpub_from(sg))):
+            f = P.keyfile_write(kind, obj, self.PW, FAST)
+            r, kk, got = c_kf_read(f, self.PW, cls)
+            self.assertEqual((r, kk, bytes(got)), (0, kind, bytes(ref)))
+            self.assertEqual(c_kf_read(f, self.PW, Meta)[:2], (-1, kind))        # wrong struct size: refused, kind told
+
+    def test_negative(self):
+        f = P.keyfile_write(3, TR.signer(), self.PW, FAST)
+        self.assertEqual(c_kf_read(f, b"wrong", SigKey)[0], -2)
+        self.assertEqual(c_kf_read(f, b"", SigKey)[0], -1)
+        for pos in (0, 5, 7, 9, 13, 20, 40, 2700, 2730, 2800, 5000, len(f) - 1):
+            g = bytearray(f); g[pos] ^= 1
+            self.assertIn(c_kf_read(bytes(g), self.PW, SigKey)[0], (-2, -3, -4), pos)
+        self.assertEqual(c_kf_read(f[:-1], self.PW, SigKey)[0], -3)
+        self.assertEqual(c_kf_read(f + b"\0", self.PW, SigKey)[0], -3)
+        self.assertEqual(c_kf_write(1, priv_from(TR.key(1)), b"")[0], -1)              # no unprotected private key
+        self.assertEqual(c_kf_write(1, priv_from(TR.key(1)), self.PW, (3, 4096))[0], -1)  # cost bounds
+
+    def test_v8_v9_byte_exact(self):
+        v = {x["id"]: x for x in json.load(open(os.path.join(VEC, "vectors.json")))["vectors"]}
+        k = TR.load_key(VEC, "recipient1.json")
+        L.pc_t_rng_det(b"PC-V8", C.c_size_t(5))
+        try:
+            r, f8 = c_kf_write(1, priv_from(k), b"Paladin Crypt V8")
+        finally:
+            L.pc_t_rng_urandom()
+        self.assertEqual(f8, open(os.path.join(VEC, v["V8"]["file"]), "rb").read())
+        self.assertEqual(c_kf_write(2, pub_from(k["pk"]))[1], open(os.path.join(VEC, v["V9"]["file"]), "rb").read())
 
 
 class Golden(unittest.TestCase):

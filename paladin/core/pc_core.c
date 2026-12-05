@@ -494,6 +494,111 @@ out:
 	return r;
 }
 
+/* ---------------------------------------------------------------- key files (PQK1, spec 5.4) */
+typedef char kf_rpub[(sizeof(pc_pubkey) == PC_KF_RPUB) ? 1 : -1];
+typedef char kf_rpriv[(sizeof(pc_privkey) == PC_KF_RPUB + PC_KF_RSEC) ? 1 : -1];
+typedef char kf_spub[(sizeof(pc_sigpub) == PC_KF_SPUB) ? 1 : -1];
+typedef char kf_spriv[(sizeof(pc_sigkey) == PC_KF_SPUB + PC_KF_SSEC) ? 1 : -1];
+
+static int kf_lens(int kind, size_t *pub, size_t *sec)
+{
+	switch (kind) {
+	case PC_KF_RECIPIENT_PRIV: *pub = PC_KF_RPUB; *sec = PC_KF_RSEC; return 0;
+	case PC_KF_RECIPIENT_PUB:  *pub = PC_KF_RPUB; *sec = 0; return 0;
+	case PC_KF_SIGNER_PRIV:    *pub = PC_KF_SPUB; *sec = PC_KF_SSEC; return 0;
+	case PC_KF_SIGNER_PUB:     *pub = PC_KF_SPUB; *sec = 0; return 0;
+	default: return -1;
+	}
+}
+
+int pc_keyfile_size(int kind)
+{
+	size_t p, s;
+	if (kf_lens(kind, &p, &s)) return PC_ERR_ARG;
+	return (int)(64 + p + (s ? PC_SALT + s + PC_TAG : 0));
+}
+
+static int kf_cost_ok(uint32_t t, uint32_t m) { return t >= 1 && t <= PC_KF_T_MAX && m >= PC_KF_M_MIN && m <= PC_KF_M_MAX; }
+
+static void sha3_256_buf(uint8_t out[32], const uint8_t *in, size_t n)
+{
+	pc_keccak c;
+	pc_kc_init(&c, PC_SHA3_256_RATE, 0x06);
+	pc_kc_absorb(&c, in, n);
+	pc_kc_finalize(&c);
+	pc_kc_squeeze(&c, out, 32);
+}
+
+int pc_keyfile_write(uint8_t *out, size_t outcap, int kind, const void *key, size_t keysize,
+                     const uint8_t *pw, size_t pwlen, uint32_t t, uint32_t m)
+{
+	size_t p, s, total;
+	uint8_t kp[64];
+	hdr_keys hk;
+	int r;
+	if (!out || !key || kf_lens(kind, &p, &s) || keysize != p + s) return PC_ERR_ARG;
+	total = (size_t)pc_keyfile_size(kind);
+	if (outcap < total) return PC_ERR_ARG;
+	if (s && (!pw || !pwlen || !kf_cost_ok(t, m))) return PC_ERR_ARG;
+	if (!s) t = m = 0;
+	memset(out, 0, 32);
+	memcpy(out, "PQK1", 4);
+	be16(out + 4, PC_KF_VERSION);
+	be16(out + 6, (uint32_t)kind);
+	be32(out + 8, t);
+	be32(out + 12, m);
+	memcpy(out + 32, key, p);
+	sha3_256_buf(out + 32 + p, out + 32, p);
+	if (!s) return (int)total;
+	if (pc_random(out + 64 + p, PC_SALT)) return PC_ERR_KEM;
+	if ((r = k_pw(kp, pw, pwlen, NULL, out + 64 + p, t, m))) return r;
+	pc_hkdf_sha3_512((uint8_t *)&hk, sizeof(hk), kp, 64, out + 64 + p, PC_SALT, LBL("PQK1 key"));
+	memcpy(out + 128 + p, (const uint8_t *)key + p, s);
+	header_crypt(&hk, out + 128 + p, s);
+	pc_kmac256(out + 128 + p + s, PC_TAG, hk.k_mac, 64, LBL("PQK1 key"), out, 128 + p + s, NULL, 0, NULL, 0);
+	PC_WIPE(kp, sizeof(kp)); PC_WIPE(&hk, sizeof(hk));
+	return (int)total;
+}
+
+int pc_keyfile_read(const uint8_t *in, size_t len, const uint8_t *pw, size_t pwlen,
+                    int *kind_out, void *key_out, size_t keysize)
+{
+	size_t p, s, i;
+	uint32_t ver, kind, t, m;
+	uint8_t fp[32], kp[64], tag[PC_TAG];
+	hdr_keys hk;
+	int r;
+	if (!in || !kind_out) return PC_ERR_ARG;
+	if (len < 32 || memcmp(in, "PQK1", 4)) return PC_ERR_FORMAT;
+	ver = rd16(in + 4); kind = rd16(in + 6); t = rd32(in + 8); m = rd32(in + 12);
+	if (ver > PC_KF_VERSION) return PC_ERR_VERSION;
+	if (kf_lens((int)kind, &p, &s)) return PC_ERR_FORMAT;
+	for (i = 16; i < 32; i++) if (in[i]) return PC_ERR_FORMAT;
+	if (len != (size_t)pc_keyfile_size((int)kind)) return PC_ERR_FORMAT;
+	sha3_256_buf(fp, in + 32, p);
+	if (pc_ct_neq(fp, in + 32 + p, 32)) return PC_ERR_FORMAT;
+	*kind_out = (int)kind;
+	if (!key_out || keysize != p + s) return PC_ERR_ARG;      /* caller passed the wrong key type */
+	if (!s) {
+		if (t || m) return PC_ERR_FORMAT;
+		memcpy(key_out, in + 32, p);
+		return PC_OK;
+	}
+	if (!kf_cost_ok(t, m)) return PC_ERR_FORMAT;
+	if (!pw || !pwlen) return PC_ERR_ARG;
+	if ((r = k_pw(kp, pw, pwlen, NULL, in + 64 + p, t, m))) return r;
+	pc_hkdf_sha3_512((uint8_t *)&hk, sizeof(hk), kp, 64, in + 64 + p, PC_SALT, LBL("PQK1 key"));
+	pc_kmac256(tag, PC_TAG, hk.k_mac, 64, LBL("PQK1 key"), in, 128 + p + s, NULL, 0, NULL, 0);
+	if (pc_ct_neq(tag, in + 128 + p + s, PC_TAG)) { r = PC_ERR_AUTH; goto out; }
+	memcpy(key_out, in + 32, p);
+	memcpy((uint8_t *)key_out + p, in + 128 + p, s);
+	header_decrypt(&hk, (uint8_t *)key_out + p, s);
+	r = PC_OK;
+out:
+	PC_WIPE(kp, sizeof(kp)); PC_WIPE(&hk, sizeof(hk));
+	return r;
+}
+
 const char *pc_strerror(int e)
 {
 	switch (e) {

@@ -119,6 +119,24 @@
    "plaintext": "bytes((i*7+3)&0xff for i in range(1024))",
    "ct_first64": "d00a12d861dbb56e0bb15997d584bddd64d092886aecb8915b0143a9c62bb1bd9eb3866c9c223ed7ed4c727bc09526fa6ec79b9d774b4a68a8e0049d81ffc07c",
    "ct_sha3_256": "429eb5c716f5d9a80bfb7c62bc0debf0be696271ae56bb72d6269b327930a5c6"
+  },
+  {
+   "id": "V8",
+   "mode": "keyfile",
+   "deterministic": true,
+   "seed": "PC-V8",
+   "file": "v8-recipient1.pqk",
+   "password": "Paladin Crypt V8",
+   "recipient": "recipient1.json",
+   "sha3_256": "6271d9836585d0f4c0d3aafc9a8dcbd4e0176356b0a7c6f7742472da9d974772"
+  },
+  {
+   "id": "V9",
+   "mode": "keyfile",
+   "deterministic": true,
+   "file": "v9-recipient1-public.pqk",
+   "recipient": "recipient1.json",
+   "sha3_256": "756695e7467c750a86924fb621408e6d3a031f914fb3318643189d630e9e376e"
   }
  ]
 }
