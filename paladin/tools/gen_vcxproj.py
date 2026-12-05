@@ -4,6 +4,8 @@
   src/PaladinCore/PaladinCore.vcxproj      static lib: paladin/core + third_party (NOT VeraCrypt's AES/Argon2/cpu:
                                            those come from Crypto.lib, the exact objects the apps link)
   src/PaladinCore/PaladinCoreTest.vcxproj  console test: paladin/tests/c/test_vectors.c + PaladinCore + Crypto.lib
+  src/PaladinCore/PaladinVolTest.vcxproj   console test of the mount crypto path: VeraCrypt Common/Crypto.c + Xts.c +
+                                           PaladinVol.c (as the driver/apps compile them) vs the Paladin cascade
 
 x64 only (Debug|x64, Release|x64): VeraCrypt builds its user-mode apps and Crypto.lib for x64/ARM64; ARM64 is not
 built or tested here, so no ARM64 configuration is claimed. Compiler settings mirror Crypto.vcxproj (/MT, /guard:cf,
@@ -19,6 +21,7 @@ OUTDIR = os.path.join(ROOT, "src", "PaladinCore")
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/hazenoff/Paladin-Crypt")
 GUID_LIB = str(uuid.uuid5(NS, "project:PaladinCore")).upper()
 GUID_TEST = str(uuid.uuid5(NS, "project:PaladinCoreTest")).upper()
+GUID_VOLTEST = str(uuid.uuid5(NS, "project:PaladinVolTest")).upper()
 GUID_CRYPTO = "993245CF-6B70-47EE-91BB-39F8FC6DC0E7"   # src/Crypto/Crypto.vcxproj (upstream project, unchanged)
 CORE_REL = r"..\..\paladin\core"
 DEFINES = "WIN32;_CRT_SECURE_NO_WARNINGS;ARGON2_NO_THREADS;HQC_ARCH_REF=1;PQCHQC_NAMESPACE_PREFIX=PC_HQC5_;USE_OQS_RANDOMBYTES"
@@ -48,7 +51,7 @@ def core_sources():
     return out
 
 
-def project(kind, guid, name, sources, extra_items=""):
+def project(kind, guid, name, sources, extra_items="", extra_inc="", extra_def=""):
     exe = kind == "Application"
     cond = lambda c: "'$(Configuration)|$(Platform)'=='%s|x64'" % c
     x = ['﻿<?xml version="1.0" encoding="utf-8"?>',
@@ -78,9 +81,9 @@ def project(kind, guid, name, sources, extra_items=""):
         dbg = c == "Debug"
         x += ['  <ItemDefinitionGroup Condition="%s">' % cond(c), '    <ClCompile>',
               '      <Optimization>%s</Optimization>' % ("Disabled" if dbg else "MaxSpeed"),
-              '      <AdditionalIncludeDirectories>%s;%%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>' % INCLUDES,
+              '      <AdditionalIncludeDirectories>%s%s;%%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>' % (extra_inc, INCLUDES),
               '      <PreprocessorDefinitions>%s;%s;%%(PreprocessorDefinitions)</PreprocessorDefinitions>'
-              % (DEFINES + ("" if exe else ";_LIB"), "DEBUG;_DEBUG" if dbg else "NDEBUG"),
+              % (DEFINES + ("" if exe else ";_LIB") + extra_def, "DEBUG;_DEBUG" if dbg else "NDEBUG"),
               '      <RuntimeLibrary>%s</RuntimeLibrary>' % ("MultiThreadedDebug" if dbg else "MultiThreaded"),
               '      <BufferSecurityCheck>true</BufferSecurityCheck>', '      <PrecompiledHeader>', '      </PrecompiledHeader>',
               '      <WarningLevel>Level3</WarningLevel>', '      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>',
@@ -113,8 +116,13 @@ def generate():
         '      <Project>{%s}</Project>' % GUID_LIB.lower(),
         '    </ProjectReference>',
         '  </ItemGroup>'])
+    vol_items = test_items
+    vol_src = [r"..\..\paladin\tests\c\test_vcmount.c", r"..\..\paladin\tests\c\vcmount_stubs.c",
+               r"..\Common\Crypto.c", r"..\Common\Xts.c", r"..\Common\PaladinVol.c"]
     return {
         "PaladinCore.vcxproj": project("StaticLibrary", GUID_LIB, "PaladinCore", lib_src),
+        "PaladinVolTest.vcxproj": project("Application", GUID_VOLTEST, "PaladinVolTest", vol_src, vol_items,
+                                          extra_inc=r"..\Common;", extra_def=";WIN64;_CONSOLE;_CRT_NON_CONFORMING_SWPRINTFS"),
         "PaladinCoreTest.vcxproj": project("Application", GUID_TEST, "PaladinCoreTest",
                                            [r"..\..\paladin\tests\c\test_vectors.c"], test_items),
     }
@@ -133,7 +141,7 @@ def main():
                 os.makedirs(OUTDIR, exist_ok=True)
                 open(p, "wb").write(data)
         print("%s %s" % ("STALE" if (check and cur != data) else "OK   ", os.path.relpath(p, ROOT)))
-    print("lib guid {%s} test guid {%s}" % (GUID_LIB, GUID_TEST))
+    print("lib guid {%s} test guid {%s} voltest guid {%s}" % (GUID_LIB, GUID_TEST, GUID_VOLTEST))
     return 1 if (check and bad) else 0
 
 

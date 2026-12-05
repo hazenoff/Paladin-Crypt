@@ -293,6 +293,10 @@ typedef struct CRYPTO_INFO_t
 
 	BOOL bVulnerableMasterKey; // TRUE if XTS primary key is identical to secondary key (i.e. the volume is vulnerable to attack on XTS mode)
 
+	/* Paladin Crypt PQV1: optional L4 layer applied innermost by EncryptDataUnits/DecryptDataUnits (Common/PaladinVol.c) */
+	unsigned __int8 PcL4Id;				/* 0 = none, 0x43 Threefish-1024, 0x44 XChaCha20 */
+	CRYPTOPP_ALIGN_DATA(16) unsigned __int8 PcL4Key[144];
+
 #endif // !TC_WINDOWS_BOOT
 
 	UINT64_STRUCT VolumeSize;

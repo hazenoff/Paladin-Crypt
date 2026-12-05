@@ -307,7 +307,7 @@ class DataCascade(unittest.TestCase):
                 self.assertEqual(zlib.crc32(b.raw[:2048]), want, (name, case))
 
     def test_cascades_vs_reference(self):
-        for casc in ((0x40, 0x41, 0x42, 0), (0x40, 0x41, 0x42, 0x43), (0x42, 0, 0, 0x44), (0, 0x41, 0, 0), (0x40, 0x40, 0, 0)):
+        for casc in ((0x40, 0x41, 0x42, 0), (0x40, 0x41, 0x42, 0x43), (0x42, 0, 0, 0x44), (0x41, 0x42, 0, 0), (0x42, 0x40, 0, 0)):
             ms, d = os.urandom(64), os.urandom(1536)
             for unit in (0, 256, (1 << 64) - 3):
                 r, e = c_data(casc, ms, unit, d)
@@ -316,7 +316,8 @@ class DataCascade(unittest.TestCase):
 
     def test_bad_cascades_and_input(self):
         ms = bytes(64)
-        for bad, err in (((0x43, 0, 0, 0), -5), ((0, 0, 0, 0x43), -3), ((0x40, 0, 0, 0x40), -5), ((0x45, 0, 0, 0), -5), ((0, 0, 0, 0), -3)):
+        for bad, err in (((0x43, 0, 0, 0), -5), ((0, 0, 0, 0x43), -3), ((0x40, 0, 0, 0x40), -5), ((0x45, 0, 0, 0), -5), ((0, 0, 0, 0), -3),
+                         ((0x40, 0x40, 0, 0), -5), ((0, 0x41, 0, 0), -5), ((0x41, 0x40, 0, 0), -5), ((0x40, 0, 0x41, 0), -5)):
             self.assertEqual(c_data(bad, ms, 0, bytes(512))[0], err, bad)
         self.assertEqual(c_data((0x40, 0, 0, 0), ms, 0, bytes(100))[0], -1)
         self.assertEqual(c_data((0x40, 0, 0, 0), ms, (1 << 64) - 1, bytes(1024))[0], -1)

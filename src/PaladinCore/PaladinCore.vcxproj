@@ -78,7 +78,9 @@
   <ItemGroup>
     <ClCompile Include="..\..\paladin\core\pc_keccak.c" />
     <ClCompile Include="..\..\paladin\core\pc_sym.c" />
+    <ClCompile Include="..\..\paladin\core\pc_chacha.c" />
     <ClCompile Include="..\..\paladin\core\pc_core.c" />
+    <ClCompile Include="..\..\paladin\core\pc_l4.c" />
     <ClCompile Include="..\..\paladin\core\pc_layers.c" />
     <ClCompile Include="..\..\paladin\core\pc_container.c" />
     <ClCompile Include="..\..\paladin\core\pc_vcglue.c" />

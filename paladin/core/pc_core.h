@@ -122,10 +122,11 @@ int pc_l4_decrypt(uint8_t lid, const uint8_t *key, size_t keylen, uint64_t unit,
 void pc_threefish1024_encrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
 void pc_threefish1024_decrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
 
-/* Data cascade (spec 4a/4b): XTS layers 0x40 AES / 0x41 Twofish / 0x42 Serpent in L1..L3 (0 = unused, at least
- * one), L4 0x43/0x44/0. Keys come from MS (pc_data_keys) and stay inside the context. Whole 512-byte units,
+/* Data cascade (spec 4a/4b): L1..Lk = one of VeraCrypt's XTS cascades of 0x40 AES / 0x41 Twofish / 0x42 Serpent
+ * (outer -> inner, rest zero), L4 0x43/0x44/0. Keys come from MS (pc_data_keys) and stay inside the context. Whole 512-byte units,
  * `unit` = absolute byte offset / 512. Write: L4, L3, L2, L1; read: reverse. */
 typedef struct pc_data_ctx pc_data_ctx;
+int  pc_cascade_check(const uint8_t cascade[4]);   /* PC_OK, PC_ERR_UNKNOWN_ALG, PC_ERR_FORMAT (no XTS layer) */
 int  pc_data_ctx_new(pc_data_ctx **out, const uint8_t cascade[4], const uint8_t ms[PC_MS]);
 int  pc_data_encrypt(pc_data_ctx *c, uint64_t unit, uint8_t *buf, size_t len);
 int  pc_data_decrypt(pc_data_ctx *c, uint64_t unit, uint8_t *buf, size_t len);

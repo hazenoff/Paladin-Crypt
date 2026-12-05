@@ -108,6 +108,17 @@ jobs:
           $id = @{}; foreach ($x in $v) { $id[$x.id] = $x }
           & $exe paladin/vectors $id['V1'].ms $id['V1'].region_sha3_256 $id['V3'].ms $id['V4'].ms
           if ($LASTEXITCODE -ne 0) { throw "PaladinCoreTest failed ($LASTEXITCODE)" }
+      # 2.6: the mount crypto path -- PcBuildCryptoInfo + VeraCrypt EncryptDataUnits (Common/Crypto.c + Xts.c, the code
+      # the driver compiles) must equal the Paladin cascade for every supported cascade x L4, and V10/V11 byte-exact.
+      - name: Mount crypto path vs Paladin cascade (PaladinVolTest)
+        shell: pwsh
+        run: |
+          $exe = "src\PaladinCore\x64\Release\PaladinVolTest.exe"
+          if (-not (Test-Path $exe)) { throw "PaladinVolTest.exe not produced by the solution build" }
+          $v = (Get-Content paladin/vectors/vectors.json -Raw | ConvertFrom-Json).vectors
+          $id = @{}; foreach ($x in $v) { $id[$x.id] = $x }
+          & $exe $id['V1'].ms $id['V10'].ct_sha3_256 $id['V11'].ct_sha3_256
+          if ($LASTEXITCODE -ne 0) { throw "PaladinVolTest failed ($LASTEXITCODE)" }
       # Setup, SetupDLL, COMReg and Portable exist only as Release|Win32 in the solution (found 2026-12-04).
       - name: Build solution Release|Win32 (installer projects)
         run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=Win32

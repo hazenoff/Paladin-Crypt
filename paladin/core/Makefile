@@ -9,7 +9,7 @@ CFLAGS  := -O2 -fPIC -g $(WARN) -DTC_UNIX -DTC_LINUX -DARGON2_NO_THREADS -Ithird
 HQCFLAGS:= -DHQC_ARCH_REF=1 -DPQCHQC_NAMESPACE_PREFIX=PC_HQC5_ -DUSE_OQS_RANDOMBYTES -Ithird_party/oqs-shim -I.
 MLKFLAGS:= -Ithird_party/mlkem-native -DMLK_CONFIG_FILE='"pc_mlkem_config.h"'
 
-CORE    := pc_keccak.c pc_sym.c pc_core.c pc_layers.c pc_container.c pc_vcglue.c pc_testapi.c
+CORE    := pc_keccak.c pc_sym.c pc_chacha.c pc_core.c pc_l4.c pc_layers.c pc_container.c pc_vcglue.c pc_testapi.c
 HQC     := $(wildcard third_party/hqc5/*.c)
 SLH     := third_party/slhdsa-c/slh_dsa.c third_party/slhdsa-c/slh_shake.c third_party/slhdsa-c/sha3_api.c third_party/slhdsa-c/sha3_f1600.c
 VCSRC   := $(VC)/Crypto/Aescrypt.c $(VC)/Crypto/Aeskey.c $(VC)/Crypto/Aestab.c $(VC)/Crypto/cpu.c \

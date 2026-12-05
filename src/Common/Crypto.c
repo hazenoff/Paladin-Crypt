@@ -13,6 +13,9 @@
 
 #include "Tcdefs.h"
 #include "Crypto.h"
+#if !defined(TC_WINDOWS_BOOT) && !defined(_UEFI)
+#include "PaladinVol.h"
+#endif
 #include "Xts.h"
 #include "Crc.h"
 #include "Common/Endian.h"
@@ -967,6 +970,10 @@ void EncryptDataUnitsCurrentThread (unsigned __int8 *buf, const UINT64_STRUCT *s
 	unsigned __int8 *ks2 = ci->ks2;
 	int cipher;
 
+#if !defined(TC_WINDOWS_BOOT) && !defined(_UEFI)
+	PcApplyL4 (ci, buf, structUnitNo->Value, nbrUnits, TRUE);	/* Paladin Crypt L4: innermost, first on write */
+#endif
+
 	switch (ci->mode)
 	{
 	case XTS:
@@ -1074,6 +1081,9 @@ void DecryptDataUnitsCurrentThread (unsigned __int8 *buf, const UINT64_STRUCT *s
 		// Unknown/wrong ID
 		TC_THROW_FATAL_EXCEPTION;
 	}
+#if !defined(TC_WINDOWS_BOOT) && !defined(_UEFI)
+	PcApplyL4 (ci, buf, structUnitNo->Value, nbrUnits, FALSE);	/* Paladin Crypt L4: last on read */
+#endif
 }
 
 

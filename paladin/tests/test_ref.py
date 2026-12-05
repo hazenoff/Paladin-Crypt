@@ -381,7 +381,8 @@ class DataCascade(unittest.TestCase):
             for lid, k in reversed(keys):
                 x = P.xts_crypt(lid, k, 300, x) if lid < 0x43 else P.l4_crypt(lid, k, 300, x)
             self.assertEqual(x, e)
-        for bad in ((0x43, 0, 0, 0), (0, 0, 0, 0x43), (0x40, 0x41, 0x42, 0x40), (0x45, 0, 0, 0)):
+        for bad in ((0x43, 0, 0, 0), (0, 0, 0, 0x43), (0x40, 0x41, 0x42, 0x40), (0x45, 0, 0, 0), (0x40, 0x40, 0, 0),
+                    (0, 0x41, 0, 0), (0x41, 0x40, 0, 0)):
             with self.assertRaises(P.PcError):
                 P.cascade_crypt(bad, [], 0, bytes(512))
 

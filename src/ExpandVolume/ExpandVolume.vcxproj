@@ -461,6 +461,9 @@ copy $(TargetPath) "..\Debug\Setup Files\PaladinCryptExpander-arm64.exe" &gt;NUL
     <ClCompile Include="..\Common\Cmdline.c" />
     <ClCompile Include="..\Common\Combo.c" />
     <ClCompile Include="..\Common\Crc.c" />
+    <ClCompile Include="..\Common\PaladinVol.c" />
+    <ClCompile Include="..\..\paladin\core\pc_l4.c" />
+    <ClCompile Include="..\..\paladin\core\pc_chacha.c" />
     <ClCompile Include="..\Common\Crypto.c" />
     <ClCompile Include="..\Common\Dictionary.c">
       <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">CompileAsCpp</CompileAs>

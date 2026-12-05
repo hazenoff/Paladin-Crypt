@@ -215,6 +215,9 @@ copy $(OutDir)paladincrypt.inf "$(SolutionDir)Debug\Setup Files\paladincrypt.inf
   <ItemGroup>
     <ClCompile Include="..\Common\Cache.c" />
     <ClCompile Include="..\Common\Crc.c" />
+    <ClCompile Include="..\Common\PaladinVol.c" />
+    <ClCompile Include="..\..\paladin\core\pc_l4.c" />
+    <ClCompile Include="..\..\paladin\core\pc_chacha.c" />
     <ClCompile Include="..\Common\Crypto.c" />
     <ClCompile Include="..\Common\EncryptionThreadPool.c" />
     <ClCompile Include="..\Common\Endian.c" />

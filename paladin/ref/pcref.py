@@ -431,16 +431,26 @@ def keyfile_read(data, password=b""):
 
 
 # ---------------------------------------------------------------- body
+# Allowed XTS layer lists L1.. (outer -> inner), exactly VeraCrypt's XTS EAs without Camellia/Kuznyechik
+# (Common/Crypto.c EncryptionAlgorithms; a VeraCrypt array is the reverse: innermost first). The driver mounts a
+# PQV1 volume through the matching VeraCrypt EA (spec 7b), so no other combination exists.
+XTS_CASCADES = ((0x40,), (0x42,), (0x41,), (0x40, 0x41), (0x40, 0x41, 0x42), (0x42, 0x40), (0x42, 0x41, 0x40), (0x41, 0x42))
+
+
 def check_cascade(cascade):
-    """L1..L3: XTS ids or 0 (at least one), L4: 0x43/0x44/0 (spec 4a)."""
+    """L1..Lk: one of XTS_CASCADES, the remaining of L1..L3 zero; L4: 0x43/0x44/0 (spec 4a)."""
     cascade = tuple(cascade)
+    if len(cascade) != 4:
+        raise PcError("cascade must have 4 slots")
     for lid in cascade:
         if lid and lid not in LAYERS:
             raise PcError("unknown cascade layer id 0x%02x" % lid)
-    if len(cascade) != 4 or any(c not in (0, 0x40, 0x41, 0x42) for c in cascade[:3]) or cascade[3] not in (0, 0x43, 0x44):
-        raise PcError("unknown cascade layer id at this position")
-    if not any(cascade[:3]):
+    xts = cascade[:3]
+    k = max(i + 1 for i, x in enumerate(xts) if x) if any(xts) else 0
+    if not k:
         raise PcError("the data cascade needs at least one XTS layer")
+    if any(x == 0 for x in xts[:k]) or xts[:k] not in XTS_CASCADES or cascade[3] not in (0, 0x43, 0x44):
+        raise PcError("unknown cascade layer id at this position (not a supported cascade)")
 
 
 def body_pack(meta, ms_field, slots, signer, rnd=os.urandom, size=BODY):
