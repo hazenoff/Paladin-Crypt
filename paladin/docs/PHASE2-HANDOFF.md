@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.4 Bastion)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.5 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -100,7 +100,27 @@ checked on screen (owed: Windows VM visual check in 2.8).
 - x64 only: ARM64 is not built or tested, so no ARM64 configuration is claimed; Win32 apps do not exist in
   VeraCrypt 1.27 (Crypto.lib has no Win32 configuration).
 
-Next: 2.4 remainder (Threefish-1024 / XChaCha20 data layers + vectors) or 2.5 (format wizard: create PQV1 containers).
+## 2.4 remainder: L4 data layers -- DONE (0.2.5, 2026-12-05), commit cbac30e, CI run 47562637487 (all green)
+- Spec DRAFT 0.5 section 4b. Threefish-1024 (0x43) written from Skein 1.3 (FV-PQC-0016) in pcref.py and
+  pc_layers.c; oracle pyskein (Skein reference code) checked against Skein 1.3 Appendix C inside the test and
+  mandatory in CI. XChaCha20 (0x44) reuses the header XChaCha; documented as the weaker L4 (deterministic
+  keystream per data unit). Cascade order as VeraCrypt (FV-VC-0024): L4 innermost, applied first on write.
+- Vectors V6 (incl. 2 Threefish KATs) and V7 over data units 0xFFFFFFFF..0x100000000; C vs reference vs pyskein.
+
+## 2.5a key files (PQK1) -- DONE (0.2.5), commit 1319eba, CI run 47563734154 (all green)
+- Spec 5.4: recipient/signer, private/public; private part under Argon2id(password) (cost stored, bounded),
+  AES-CTR + XChaCha20, KMAC256 tag over the whole file. Reference + C, interop both ways, V8 written
+  byte-exact by both, V9 public file. test_vectors.c 26/26 on Linux ASan/UBSan, MSVC CMake and the
+  solution build (PaladinCoreTest).
+
+## 2.5b container creation -- BLOCKED on 2.7
+Creating a container means encrypting the data area with the data cascade (VeraCrypt XTS AES/Twofish/Serpent
++ L4). The XTS cascade has no reference/vectors yet (step 2.7), so 2.7 comes first; then 2.5b = C
+pc_create_container (layout, header + hidden-region fill + backups, encrypted data fill, quick-format option)
+with create/open round trip, and the Format wizard UI on top (needs the Windows VM of 2.8 to verify).
+
+Next: 2.7 (data-area XTS cascade: reference via an independent Twofish/Serpent oracle + vectors, C via
+VeraCrypt Common/Xts.c + Crypto.lib), then 2.5b.
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
@@ -109,8 +129,8 @@ Next: 2.4 remainder (Threefish-1024 / XChaCha20 data layers + vectors) or 2.5 (f
 | 2.1 | rebrand apply: device-name, driver-service, registry, binary-name, mutex-class (one per commit) | compiles, installs side by side with VeraCrypt |
 | 2.2 | rebrand apply: product-string (UI + Translations); xml-schema with the language loader | UI shows Paladin Crypt |
 | 2.3 | DONE: src/PaladinCore (lib + console test) linked with the solution Crypto.lib | 15/15 PASS on Windows (CI) |
-| 2.4 | Vendor ML-DSA-87 + SLH-DSA; signed headers in C; Threefish-1024 layer + vectors | reference parity |
-| 2.5 | Format wizard: create PQV1 containers (P, P+K, K, hidden); key generation + key file format | create/open round trip |
+| 2.4 | DONE: ML-DSA-87 + SLH-DSA signed headers; Threefish-1024 + XChaCha20 L4 layers, V6/V7 | reference parity |
+| 2.5 | 2.5a DONE: PQK1 key files (V8/V9). 2.5b: create PQV1 containers + wizard, after 2.7 | create/open round trip |
 | 2.6 | Mount path per decision above (new IOCTL, driver cascade from supplied keys) | mount, read/write, hidden protection |
 | 2.7 | Data-area vectors: C XTS cascade vs reference (add XTS to pcref via VeraCrypt ciphers) | byte-exact |
 | 2.8 | Windows test script (test-first rule): create/mount/write/verify/dismount/tamper per mode, VM only | all PASS before any live machine |
