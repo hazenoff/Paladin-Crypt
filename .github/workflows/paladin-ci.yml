@@ -22,6 +22,7 @@ jobs:
         run: |
           python3 -I paladin/tests/test_rebrand_lang.py
           python3 -I paladin/tools/check_rebrand.py
+          python3 -I paladin/tools/gen_vcxproj.py --check
       - name: Build liboqs 0.16.0 (test oracle only)
         run: |
           git clone -q --depth 1 -b 0.16.0 https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs
@@ -96,6 +97,17 @@ jobs:
           Get-Item "src\Driver\x64\Release\paladincrypt.sys" | Format-List Name, Length
       - name: Build solution Release|x64
         run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=x64
+      # 2.3: PaladinCore (paladin/core as a VS static lib) linked with the solution's own Crypto.lib (asm AES,
+      # Argon2 with CPU dispatch) -- the exact objects the apps link. Runs both Argon2 fill paths.
+      - name: PQ core vectors against the solution build (PaladinCoreTest)
+        shell: pwsh
+        run: |
+          $exe = "src\PaladinCore\x64\Release\PaladinCoreTest.exe"
+          if (-not (Test-Path $exe)) { throw "PaladinCoreTest.exe not produced by the solution build" }
+          $v = (Get-Content paladin/vectors/vectors.json -Raw | ConvertFrom-Json).vectors
+          $id = @{}; foreach ($x in $v) { $id[$x.id] = $x }
+          & $exe paladin/vectors $id['V1'].ms $id['V1'].region_sha3_256 $id['V3'].ms $id['V4'].ms
+          if ($LASTEXITCODE -ne 0) { throw "PaladinCoreTest failed ($LASTEXITCODE)" }
       # Setup, SetupDLL, COMReg and Portable exist only as Release|Win32 in the solution (found 2026-12-04).
       - name: Build solution Release|Win32 (installer projects)
         run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=Win32
@@ -108,4 +120,5 @@ jobs:
             src/Release/Setup Files/*.exe
             src/Driver/x64/Release/paladincrypt.sys
             src/Driver/x64/Release/paladincrypt.inf
+            src/PaladinCore/x64/Release/PaladinCoreTest.exe
           if-no-files-found: warn

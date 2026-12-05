@@ -91,6 +91,9 @@ src/Crypto/Release
 src/Crypto/x64
 src/Crypto/ARM64
 
+src/PaladinCore/x64
+src/PaladinCore/*.vcxproj.user
+
 src/Debug
 
 src/Driver/Debug

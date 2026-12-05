@@ -8,6 +8,12 @@
 void pc_t_rng_urandom(void);
 int pc_t_rng_det(const uint8_t *seed, size_t len);
 void pc_sha3_256(uint8_t out[32], const uint8_t *in, size_t n);
+#if defined(__x86_64__) || defined(_M_X64)
+/* VeraCrypt Crypto/cpu.c: the apps call DetectX86Features() at start-up, which switches Argon2 to AVX2 */
+#define PC_X64_DISPATCH 1
+void DetectX86Features(void);
+extern volatile int g_hasAVX2, g_hasAESNI;
+#endif
 
 static int failures;
 #define CHECK(c, msg) do { if (!(c)) { printf("FAIL %s\n", msg); failures++; } else printf("PASS %s\n", msg); } while (0)
@@ -37,6 +43,10 @@ int main(int argc, char **argv)
 	int r;
 
 	setvbuf(stdout, NULL, _IONBF, 0);
+#ifdef PC_X64_DISPATCH
+	DetectX86Features();
+	printf("cpu: avx2=%d aesni=%d\n", (int)g_hasAVX2, (int)g_hasAESNI);
+#endif
 	if (argc != 6) { printf("usage: %s dir v1_ms v1_region_sha3 v3_ms v4_ms\n", argv[0]); return 2; }
 	v1 = slurp(argv[1], "v1-modeP.bin", PC_REGION);
 	v3 = slurp(argv[1], "v3-modePK.bin", PC_REGION);
@@ -46,6 +56,15 @@ int main(int argc, char **argv)
 
 	r = pc_open_region(v1, (const uint8_t *)"Paladin Crypt V1", 16, NULL, 3, 65536, NULL, &got, ms);
 	hex(hx, ms, 64); CHECK(r == 0 && !strcmp(hx, argv[2]), "V1 open");
+#ifdef PC_X64_DISPATCH
+	{	/* same vector through the other Argon2 fill path (SSE2) so both dispatch targets are proven */
+		int avx2 = g_hasAVX2;
+		g_hasAVX2 = 0;
+		r = pc_open_region(v1, (const uint8_t *)"Paladin Crypt V1", 16, NULL, 3, 65536, NULL, &got, ms);
+		g_hasAVX2 = avx2;
+		hex(hx, ms, 64); CHECK(r == 0 && !strcmp(hx, argv[2]), "V1 open (Argon2 SSE2 path)");
+	}
+#endif
 	pc_t_rng_det((const uint8_t *)"PC-V1", 5);
 	r = pc_seal_region(region, &m, (const uint8_t *)"Paladin Crypt V1", 16, NULL, 3, 65536, NULL, 0, NULL, ms);
 	pc_sha3_256(h, region, PC_REGION); hex(hx, h, 32);
