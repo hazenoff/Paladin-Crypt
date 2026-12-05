@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.6 Bastion)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.7 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -129,15 +129,29 @@ checked on screen (owed: Windows VM visual check in 2.8).
 - Gate "create/open round trip": PASS in C, C -> reference, reference -> C; data areas decrypt to zeros.
 - test_vectors.c 36/36 on Linux ASan/UBSan, MSVC CMake and the solution build.
 
+## 2.6 mount -- code DONE and CI-verified up to the kernel boundary (0.2.7, 2026-12-05)
+Commits 34273e7 (2.6a), 9f768be + 2 fixes (2.6b); last CI run 47576344865 all green.
+- Spec DRAFT 0.7: 4a cascade list = VeraCrypt's XTS EAs (no other order exists); 7b mount flow.
+- Mount app: PcTryPqv1 (Dlgcode.c PerformMountIoctl, Mount x64 only) opens the header in user mode, mode P with
+  the dialog password + PIM, passes PC_MOUNT_KEYS in MOUNT_STRUCT, clears the password; VeraCrypt path otherwise.
+- Driver: PcBuildCryptoInfo replaces the header decrypt (Ntvol.c); L4 in Common/Crypto.c EncryptDataUnits;
+  keys burned after the IOCTL. Refused: PQV1 + hidden-volume protection, system scope, L4 + RAM encryption.
+- PaladinVolTest (Windows CI): VeraCrypt EncryptDataUnits with PcBuildCryptoInfo == Paladin cascade for all
+  8 cascades x {none, Threefish, XChaCha}, V10/V11 byte-exact, bad cascades refused: 27/27.
+- Data units: the driver numbers them by absolute host offset (EncryptedIoQueue adds volDataAreaOffset /
+  hiddenVolumeOffset before dividing by 512, FV-VC-0026) -- the PQV1 definition.
+NOT yet verified: an actual kernel mount (needs a Windows VM with test signing: 2.8), PQV1 performance of the
+extra Argon2id attempt before legacy volumes (a 416 MiB Argon2id runs first on every mount; to revisit),
+keyfiles with PQV1 (the dialog password buffer already has VeraCrypt keyfiles mixed in; spec keyfile pool owed).
+
 ## Still open in 2.5 (Windows UI, needs the 2.8 VM to verify)
 - 2.5c Format wizard: PQV1 option (mode P / P+K / K, recipients from PQK1 files, signer, L4 choice, PIM),
   calling pc_create_container with Windows file/device callbacks; filesystem inside the volume (VeraCrypt
   writes FAT directly with encrypted sectors -- reuse with pc_data_ctx; NTFS/exFAT need the mount of 2.6).
 - Key generation UI (PQK1 files).
 
-Next: 2.6 (mount: user-mode header open -> driver gets data keys via a new IOCTL; driver cascade =
-VeraCrypt XTS EA "AES-Twofish-Serpent" with Paladin keys + optional L4 in the driver) together with 2.5c,
-then the 2.8 Windows VM test script.
+Next: 2.8 Windows VM test script (test-signed driver: create via core, mount, write/read, dismount, tamper,
+hidden, backup header) -- the gate before any live machine; then 2.5c wizard + key-file UI.
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
@@ -148,7 +162,7 @@ then the 2.8 Windows VM test script.
 | 2.3 | DONE: src/PaladinCore (lib + console test) linked with the solution Crypto.lib | 15/15 PASS on Windows (CI) |
 | 2.4 | DONE: ML-DSA-87 + SLH-DSA signed headers; Threefish-1024 + XChaCha20 L4 layers, V6/V7 | reference parity |
 | 2.5 | 2.5a key files DONE; 2.5b create/open in C core DONE; 2.5c wizard UI open | create/open round trip: PASS (core) |
-| 2.6 | Mount path per decision above (new IOCTL, driver cascade from supplied keys) | mount, read/write, hidden protection |
+| 2.6 | DONE in code: user-mode open -> PcKeys in MOUNT_STRUCT -> PcBuildCryptoInfo; L4 in EncryptDataUnits | crypto path PASS (PaladinVolTest); live mount -> 2.8 |
 | 2.7 | DONE: reference XTS (independent ciphers) = VeraCrypt Tests.c CRCs = C (portable and Crypto.lib paths); V10/V11 | byte-exact: PASS |
 | 2.8 | Windows test script (test-first rule): create/mount/write/verify/dismount/tamper per mode, VM only | all PASS before any live machine |
 | 2.9 | Signing: EV cert + Partner Center for driver; Paladin-Sign for user-mode binaries | signed install on clean Win11 VM |
