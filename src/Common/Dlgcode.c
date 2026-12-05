@@ -9483,7 +9483,7 @@ void ShowWaitDialog(HWND hwnd, BOOL bUseHwndAsParent, WaitThreadProc callback, v
 #ifndef SETUP
 /************************************************************************/
 
-#if defined(TCMOUNT) && defined(_M_X64)
+#if defined(TCMOUNT) && !defined(VCEXPANDER) && defined(_M_X64)
 /* Paladin Crypt PQV1 (spec 7b): open the header in user mode -- Argon2id and the PQ KEMs never run in the kernel --
    and hand the driver the data keys. Mode P (password) only here; P+K/K need the key-file UI (2.5c). Any failure
    leaves the mount structure unchanged so the VeraCrypt path tries the volume as before. */
@@ -9579,7 +9579,7 @@ static BOOL PerformMountIoctl (MOUNT_STRUCT* pmount, LPDWORD pdwResult, BOOL use
 		}
 	}
 
-#if defined(TCMOUNT) && defined(_M_X64)
+#if defined(TCMOUNT) && !defined(VCEXPANDER) && defined(_M_X64)
 	PcTryPqv1 (pmount);
 #endif
 	

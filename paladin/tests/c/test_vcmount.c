@@ -9,6 +9,7 @@
 #include <string.h>
 #include "Tcdefs.h"
 #include "Crypto.h"
+#include "cpu.h"
 #include "PaladinVol.h"
 #include "pc_core.h"
 
