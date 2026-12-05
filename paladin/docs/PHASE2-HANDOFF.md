@@ -36,7 +36,7 @@ the password in user mode). Lock the buffer (VirtualLock) and wipe on every path
 | 2.0 stock Windows build | PASS (CI run 47408590167, commit fbe9863 = r0001): VeraCrypt.sln Release|x64 0 errors; driver compiles + links (unsigned veracrypt.sys). The solution does not build the driver (repo ships IDRIX-signed .sys); the CI builds it separately with SolutionDir. Runner WDK cannot run InfVerif (x86\InfVerif.dll missing): INF not verified, owed on a real build host |
 | 2.3 core on Windows | PASS: MSVC x64 build of paladin/core, pc_test_vectors 14/14 incl. V1 byte-exact seal (same run) |
 | 2.4 signed headers in C | DONE: ML-DSA-87 (mldsa-native v2.1.0) + SLH-DSA-SHAKE-256s (slhdsa-c); 5 new interop tests + 5 native checks |
-| 2.4 Threefish/XChaCha20 layers | open |
+| 2.4 Threefish/XChaCha20 layers | DONE 0.2.5: spec 4b, V6/V7, C = reference = Skein reference code |
 Lesson (recorded): a hand-written ML-DSA prototype (guessed siglen argument) segfaulted in the first signed
 test. Fixed by including each library's own header plus compile-time size asserts; never hand-declare
 third-party prototypes again.
