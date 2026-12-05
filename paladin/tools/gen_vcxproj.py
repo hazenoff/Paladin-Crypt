@@ -102,12 +102,12 @@ def project(kind, guid, name, sources, extra_items=""):
     x.append('  </ItemGroup>')
     x.append(extra_items)
     x += ['  <Import Project="$(VCTargetsPath)\\Microsoft.Cpp.targets" />', '</Project>', '']
-    return "\r\n".join(l for l in x if l != "")
+    return "\n".join(l for l in x if l != "")   # repo stores vcxproj with LF (.gitattributes text=auto)
 
 
 def generate():
     lib_src = [CORE_REL + "\\" + s for s in core_sources()]
-    test_items = "\r\n".join([
+    test_items = "\n".join([
         '  <ItemGroup>',
         '    <ProjectReference Include="..\\Crypto\\Crypto.vcxproj">',
         '      <Project>{%s}</Project>' % GUID_CRYPTO.lower(),
