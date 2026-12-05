@@ -634,7 +634,12 @@ NTSTATUS TCOpenVolume (PDEVICE_OBJECT DeviceObject,
 				|| mount->PcKeys.DataOffset + mount->PcKeys.DataLength > (uint64) lDiskLength.QuadPart)
 				mount->nReturnCode = ERR_VOL_SIZE_WRONG;
 			else
-				mount->nReturnCode = PcBuildCryptoInfo (&mount->PcKeys, &Extension->cryptoInfo);
+			{
+				PC_MOUNT_KEYS pcKeys;	/* aligned copy: MOUNT_STRUCT is packed */
+				memcpy (&pcKeys, &mount->PcKeys, sizeof (pcKeys));
+				mount->nReturnCode = PcBuildCryptoInfo (&pcKeys, &Extension->cryptoInfo);
+				burn (&pcKeys, sizeof (pcKeys));
+			}
 		}
 		else if ((volumeType == TC_VOLUME_TYPE_HIDDEN) && mount->bProtectHiddenVolume)
 		{
