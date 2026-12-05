@@ -4,6 +4,10 @@
 #define PC_CORE_H
 #include "pc_platform.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define PC_REGION        65536
 #define PC_SALT          64
 #define PC_TAG           64
@@ -185,5 +189,9 @@ void pc_combine(uint8_t ss[64], const uint8_t ss_x[32], const uint8_t ss_m[32], 
                 const pc_pubkey *pk, const uint8_t *ct_x, const uint8_t *ct_m, const uint8_t *ct_h);
 
 const char *pc_strerror(int e);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

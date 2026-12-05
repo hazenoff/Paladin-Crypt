@@ -1,4 +1,4 @@
-# Paladin Crypt Container Format -- spec v1 DRAFT 0.6 (2026-12-05)
+# Paladin Crypt Container Format -- spec v1 DRAFT 0.7 (2026-12-05)
 
 Product: Paladin Crypt (repo github.com/hazenoff/Paladin-Crypt). Windows only. "PQV1" stays as the on-disk magic.
 (The VeraCrypt name and look-alikes are barred: FV-VC-0002.)
@@ -117,7 +117,9 @@ Byte-identical to VeraCrypt's data-area encryption (Common/Xts.c, IEEE 1619 XTS)
 unit u = absolute byte offset in the volume / 512;  data key of the layer (64 bytes) = K1[32] || K2[32]
 T_0 = E_K2(LE64(u) || 0^8);  block j (0..31): C_j = E_K1(P_j XOR T_j) XOR T_j;  T_{j+1} = T_j * alpha in GF(2^128)
 ```
-L1..L3 hold 0x40/0x41/0x42 or 0 (at least one XTS layer); L4 holds 0x43/0x44/0. Anything else is refused.
+L1..Lk must be one of VeraCrypt's XTS cascades, outer -> inner: AES; Serpent; Twofish; AES-Twofish;
+AES-Twofish-Serpent; Serpent-AES; Serpent-Twofish-AES; Twofish-Serpent (the rest of L1..L3 zero), so every
+volume mounts through an existing VeraCrypt EA (7b). L4 holds 0x43/0x44/0. Anything else is refused.
 The default cascade (L1 AES, L2 Twofish, L3 Serpent) encrypts like VeraCrypt "AES-Twofish-Serpent" with its own keys.
 Tested: the reference (AES = OpenSSL, Twofish = Ferguson's reference code, Serpent = Gladman-derived pure Python)
 and the C core (VeraCrypt Crypto/ ciphers) both reproduce VeraCrypt's self-test known answers
@@ -217,6 +219,21 @@ slhdsa-c (pure, empty context, 32-byte random addrnd). C core and reference inte
 ## 7a. Where the crypto runs (measured)
 KEM decapsulation and Argon2id run in user mode only. HQC-5 needs ~127 KB of stack (FV-PQC-0010), far beyond a
 kernel stack. The mount app opens the header and hands the driver derived data keys (docs/PHASE2-HANDOFF.md).
+
+## 7b. Mounting a PQV1 volume (Windows) -- since 0.2.7
+1. The Mount app (user mode) reads the header regions and runs pc_open_container (Argon2id, KEMs, signatures).
+   Mode P from the mount dialog password + PIM; P+K/K need the key-file UI (owed, 2.5c).
+2. On success it fills MOUNT_STRUCT.PcKeys (cascade, the data keys pc_data_keys(MS), data offset/length, sector
+   size, hidden) and clears the password; on any failure the VeraCrypt path runs unchanged (legacy volumes).
+3. The driver (TC_IOCTL_MOUNT_VOLUME) builds the CRYPTO_INFO with PcBuildCryptoInfo: the VeraCrypt EA whose
+   cipher array is the reverse of L1..Ln, primary keys K1 in array order then secondary keys K2 (VeraCrypt
+   layout), XTS; L4 key in CRYPTO_INFO. EncryptDataUnits/DecryptDataUnits apply L4 innermost. The keys are
+   burned from the IOCTL buffer after the mount attempt.
+4. Refused for now: hidden-volume protection with PQV1, system-encryption scope, L4 with VeraCrypt RAM
+   encryption on (the L4 key would sit outside it). Data range must lie inside the host.
+Tested: PaladinVolTest -- PcBuildCryptoInfo + VeraCrypt EncryptDataUnits (Common/Crypto.c + Xts.c, as the
+driver compiles them) equals the Paladin cascade for all 8 cascades x {no L4, Threefish, XChaCha}, V10/V11
+byte-exact. The kernel mount itself is verified by the Windows VM test script (2.8).
 
 ## 8. Compatibility and versioning
 - PQV reads legacy VeraCrypt headers (magic "VERA") through the existing code path; writes only PQV1.

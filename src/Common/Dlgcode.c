@@ -9483,6 +9483,83 @@ void ShowWaitDialog(HWND hwnd, BOOL bUseHwndAsParent, WaitThreadProc callback, v
 #ifndef SETUP
 /************************************************************************/
 
+#if defined(TCMOUNT) && defined(_M_X64)
+/* Paladin Crypt PQV1 (spec 7b): open the header in user mode -- Argon2id and the PQ KEMs never run in the kernel --
+   and hand the driver the data keys. Mode P (password) only here; P+K/K need the key-file UI (2.5c). Any failure
+   leaves the mount structure unchanged so the VeraCrypt path tries the volume as before. */
+#include "../../paladin/core/pc_core.h"
+
+static int PcIoRead (void *io, uint64_t off, uint8_t *buf, size_t len)
+{
+	LARGE_INTEGER pos;
+	DWORD got = 0;
+	pos.QuadPart = (LONGLONG) off;
+	if (!SetFilePointerEx ((HANDLE) io, pos, NULL, FILE_BEGIN))
+		return 1;
+	return (ReadFile ((HANDLE) io, buf, (DWORD) len, &got, NULL) && got == (DWORD) len) ? 0 : 1;
+}
+
+static void PcTryPqv1 (MOUNT_STRUCT* pmount)
+{
+	wstring nt = pmount->wszVolume, w32;
+	HANDLE h;
+	LARGE_INTEGER size;
+	pc_secret sec;
+	pc_meta meta;
+	uint8_t ms[PC_MS];
+	int which = -1, r;
+
+	if (pmount->VolumePassword.Length == 0 || pmount->bProtectHiddenVolume || pmount->bPartitionInInactiveSysEncScope)
+		return;
+
+	if (nt.find (L"\\??\\") == 0)
+		w32 = L"\\\\?\\" + nt.substr (4);
+	else if (nt.find (L"\\Device\\") == 0)
+		w32 = L"\\\\.\\GLOBALROOT" + nt;
+	else if (nt.find (L"UNC\\") == 0)
+		w32 = L"\\\\?\\" + nt;
+	else
+		w32 = nt;
+
+	h = CreateFileW (w32.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+	if (h == INVALID_HANDLE_VALUE)
+		return;
+	if (!GetFileSizeEx (h, &size) || size.QuadPart == 0)
+	{
+		GET_LENGTH_INFORMATION li;
+		DWORD n;
+		if (!DeviceIoControl (h, IOCTL_DISK_GET_LENGTH_INFO, NULL, 0, &li, sizeof (li), &n, NULL))
+		{
+			CloseHandle (h);
+			return;
+		}
+		size = li.Length;
+	}
+
+	memset (&sec, 0, sizeof (sec));
+	sec.password = pmount->VolumePassword.Text;
+	sec.pwlen = pmount->VolumePassword.Length;
+	pc_argon2_params (pmount->VolumePim > 0 ? pmount->VolumePim : 0, &sec.t_cost, &sec.m_cost_kib);
+
+	r = pc_open_container (PcIoRead, h, (uint64_t) size.QuadPart, &sec, NULL, NULL, pmount->UseBackupHeader ? 1 : 0, &which, &meta, ms);
+	CloseHandle (h);
+
+	if (r == PC_OK && pc_data_keys (ms, meta.cascade, pmount->PcKeys.Keys, sizeof (pmount->PcKeys.Keys)) > 0)
+	{
+		memcpy (pmount->PcKeys.Cascade, meta.cascade, 4);
+		pmount->PcKeys.DataOffset = meta.data_offset;
+		pmount->PcKeys.DataLength = meta.data_length;
+		pmount->PcKeys.SectorSize = meta.sector_size;
+		pmount->PcKeys.Hidden = which == 1;
+		pmount->PcKeysValid = TRUE;
+		burn (&pmount->VolumePassword, sizeof (pmount->VolumePassword));	/* the driver needs keys, not the password */
+		pmount->bCache = FALSE;
+	}
+	burn (ms, sizeof (ms));
+	burn (&sec, sizeof (sec));
+}
+#endif
+
 static BOOL PerformMountIoctl (MOUNT_STRUCT* pmount, LPDWORD pdwResult, BOOL useVolumeID, BYTE volumeID[VOLUME_ID_SIZE])
 {
 	if (useVolumeID)
@@ -9501,6 +9578,10 @@ static BOOL PerformMountIoctl (MOUNT_STRUCT* pmount, LPDWORD pdwResult, BOOL use
 			CreateFullVolumePath (pmount->wszVolume, sizeof(pmount->wszVolume), devicePath.c_str(), &bDevice);
 		}
 	}
+
+#if defined(TCMOUNT) && defined(_M_X64)
+	PcTryPqv1 (pmount);
+#endif
 	
 	return DeviceIoControl (hDriver, TC_IOCTL_MOUNT_VOLUME, pmount,
 			sizeof (MOUNT_STRUCT), pmount, sizeof (MOUNT_STRUCT), pdwResult, NULL);

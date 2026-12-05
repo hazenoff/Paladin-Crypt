@@ -617,7 +617,26 @@ NTSTATUS TCOpenVolume (PDEVICE_OBJECT DeviceObject,
 
 		ReadVolumeHeaderRecoveryMode = mount->RecoveryMode;
 
-		if ((volumeType == TC_VOLUME_TYPE_HIDDEN) && mount->bProtectHiddenVolume)
+		if (mount->PcKeysValid)
+		{
+			/* Paladin Crypt PQV1: the header was opened in user mode (Argon2id + PQ KEMs never run in the kernel).
+			   Hidden-volume protection needs both volumes' keys and is not supported for PQV1 yet; an L4 key would
+			   sit outside VeraCrypt's RAM encryption, so L4 volumes are refused while it is on. */
+			if (mount->bProtectHiddenVolume || mount->bPartitionInInactiveSysEncScope
+				|| (mount->PcKeys.Cascade[3] && IsRamEncryptionEnabled ()))
+				mount->nReturnCode = ERR_PARAMETER_INCORRECT;
+			else if ((volumeType == TC_VOLUME_TYPE_HIDDEN) != (mount->PcKeys.Hidden ? TRUE : FALSE))
+				mount->nReturnCode = ERR_PASSWORD_WRONG;	/* not this header: try the next volume type */
+			else if (mount->PcKeys.DataOffset % ENCRYPTION_DATA_UNIT_SIZE != 0 || mount->PcKeys.DataLength == 0
+				|| (mount->PcKeys.SectorSize != 512 && mount->PcKeys.SectorSize != 4096)
+				|| mount->PcKeys.DataLength % mount->PcKeys.SectorSize != 0
+				|| mount->PcKeys.DataOffset + mount->PcKeys.DataLength < mount->PcKeys.DataOffset
+				|| mount->PcKeys.DataOffset + mount->PcKeys.DataLength > (uint64) lDiskLength.QuadPart)
+				mount->nReturnCode = ERR_VOL_SIZE_WRONG;
+			else
+				mount->nReturnCode = PcBuildCryptoInfo (&mount->PcKeys, &Extension->cryptoInfo);
+		}
+		else if ((volumeType == TC_VOLUME_TYPE_HIDDEN) && mount->bProtectHiddenVolume)
 		{
 			mount->nReturnCode = ReadVolumeHeaderWCacheWithAbort (
 				FALSE,

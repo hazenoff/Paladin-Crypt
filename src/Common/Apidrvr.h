@@ -19,6 +19,7 @@
 #include "Crypto.h"
 #include "Volumes.h"
 #include "Wipe.h"
+#include "PaladinVol.h"
 
 #ifdef _WIN32
 
@@ -179,6 +180,10 @@ typedef struct
 	ULONG MaximumPhysicalPages;
 	ULONG AlignmentMask;
 	BOOL VolumeMasterKeyVulnerable;
+	/* Paladin Crypt PQV1 (spec 7b): the app opened the header in user mode; the driver builds the CRYPTO_INFO
+	   from these keys instead of decrypting a header. Burned by the driver after the mount attempt. */
+	BOOL PcKeysValid;
+	PC_MOUNT_KEYS PcKeys;
 } MOUNT_STRUCT;
 
 typedef struct

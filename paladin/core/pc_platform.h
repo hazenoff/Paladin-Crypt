@@ -4,15 +4,28 @@
 #define PC_PLATFORM_H
 
 #include <stddef.h>
-#include <stdint.h>
 #include <string.h>
 
 #if defined(TC_WINDOWS_DRIVER) || defined(PC_KERNEL)
-#  include <ntddk.h>
+#  if !defined(_NTDDK_) && !defined(_NTIFS_)
+#    include <ntddk.h>        /* VeraCrypt sources already have ntifs.h (Tcdefs.h); standalone core files need ntddk.h */
+#  endif
+/* the kernel CRT has no <stdint.h> (the user-mode one breaks a /WX driver build): fixed-width types from MSVC */
+#  ifndef PC_HAVE_STDINT
+#    define PC_HAVE_STDINT
+typedef unsigned __int8 uint8_t;   typedef signed __int8 int8_t;
+typedef unsigned __int16 uint16_t; typedef signed __int16 int16_t;
+typedef unsigned __int32 uint32_t; typedef signed __int32 int32_t;
+typedef unsigned __int64 uint64_t; typedef signed __int64 int64_t;
+#    ifndef UINT64_MAX
+#      define UINT64_MAX 0xffffffffffffffffui64
+#    endif
+#  endif
 #  define PC_ALLOC(n)   ExAllocatePool2(POOL_FLAG_NON_PAGED, (n), 'CraP')
 #  define PC_FREE(p)    ExFreePoolWithTag((p), 'CraP')
 #  define PC_WIPE(p, n) RtlSecureZeroMemory((p), (n))
 #else
+#  include <stdint.h>
 #  include <stdlib.h>
 #  define PC_ALLOC(n)   malloc(n)
 #  define PC_FREE(p)    free(p)
