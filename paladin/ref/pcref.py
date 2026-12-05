@@ -161,10 +161,7 @@ def xts_crypt(lid, key, unit, data, encrypt=True):
 def cascade_crypt(cascade, keys, unit, data, encrypt=True):
     """Whole data cascade. cascade = (L1, L2, L3, L4) ids (0 = unused), keys = data_keys(ms, cascade).
     Write: innermost first (L4, L3, L2, L1); read: the reverse (spec 4b)."""
-    if len(cascade) != 4 or any(c not in (0, 0x40, 0x41, 0x42) for c in cascade[:3]) or cascade[3] not in (0, 0x43, 0x44):
-        raise PcError("unknown cascade layer id")
-    if not any(cascade[:3]):
-        raise PcError("the data cascade needs at least one XTS layer")
+    check_cascade(cascade)
     layers = list(keys)                         # [(lid, key)] in L1..L4 order, unused layers already dropped
     order = reversed(layers) if encrypt else layers
     for lid, k in order:
@@ -434,8 +431,21 @@ def keyfile_read(data, password=b""):
 
 
 # ---------------------------------------------------------------- body
+def check_cascade(cascade):
+    """L1..L3: XTS ids or 0 (at least one), L4: 0x43/0x44/0 (spec 4a)."""
+    cascade = tuple(cascade)
+    for lid in cascade:
+        if lid and lid not in LAYERS:
+            raise PcError("unknown cascade layer id 0x%02x" % lid)
+    if len(cascade) != 4 or any(c not in (0, 0x40, 0x41, 0x42) for c in cascade[:3]) or cascade[3] not in (0, 0x43, 0x44):
+        raise PcError("unknown cascade layer id at this position")
+    if not any(cascade[:3]):
+        raise PcError("the data cascade needs at least one XTS layer")
+
+
 def body_pack(meta, ms_field, slots, signer, rnd=os.urandom, size=BODY):
-    flags = meta["flags"]
+    check_cascade(meta["cascade"])
+    flags = (meta["flags"] & ~F_L4) | (F_L4 if meta["cascade"][3] else 0)     # L4 flag always matches the cascade
     b = bytearray(rnd(size))
     struct.pack_into(">4sHHII", b, 0, MAGIC, FORMAT_VERSION, MIN_PROGRAM_VERSION, flags, meta["sector_size"])
     struct.pack_into(">QQQ", b, 16, meta["volume_size"], meta["data_offset"], meta["data_length"])
@@ -470,9 +480,9 @@ def body_unpack(b, signer_pk=None):
     cascade = tuple(x for x in b[40:44])
     if any(b[44:64]):
         raise PcError("reserved fields not zero")
-    for lid in cascade:
-        if lid and lid not in LAYERS:
-            raise PcError("unknown cascade layer id 0x%02x" % lid)
+    check_cascade(cascade)
+    if bool(flags & F_L4) != bool(cascade[3]):
+        raise PcError("L4 flag does not match the cascade")
     n, _ = struct.unpack_from(">HH", b, 128)
     if n > MAX_KEYSLOTS:
         raise PcError("too many keyslots")

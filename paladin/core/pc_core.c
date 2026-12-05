@@ -301,10 +301,24 @@ static int verify_body(const uint8_t *b, size_t o, const pc_sigpub *p)
 }
 
 /* ---------------------------------------------------------------- body */
+/* L1..L3: XTS ids or 0 (at least one), L4: 0x43/0x44/0 (spec 4a) */
+static int cascade_ok(const uint8_t c[4])
+{
+	int i;
+	for (i = 0; i < 4; i++) if (c[i] && layer_len(c[i]) < 0) return PC_ERR_UNKNOWN_ALG;
+	for (i = 0; i < 3; i++) if (c[i] && c[i] != 0x40 && c[i] != 0x41 && c[i] != 0x42) return PC_ERR_UNKNOWN_ALG;
+	if (c[3] && c[3] != PC_L4_THREEFISH && c[3] != PC_L4_XCHACHA) return PC_ERR_UNKNOWN_ALG;
+	if (!c[0] && !c[1] && !c[2]) return PC_ERR_FORMAT;
+	return PC_OK;
+}
+
 static int body_pack(uint8_t *b, size_t size, const pc_meta *m, uint32_t flags, const uint8_t ms_field[64],
                      const uint8_t *slots, int n, const pc_sigkey *signer)
 {
 	size_t o = PC_FIXED + (size_t)n * PC_KEYSLOT;
+	int r;
+	if ((r = cascade_ok(m->cascade))) return r;
+	flags = m->cascade[3] ? (flags | PC_F_L4) : (flags & ~PC_F_L4);        /* L4 flag always matches the cascade */
 	if (o > size || ((flags & PC_F_SIGNED) && o + PC_SIGBLOCK > size)) return PC_ERR_FIT;
 	if (pc_random(b, size)) return PC_ERR_ARG;
 	memcpy(b, MAGIC, 4);
@@ -336,7 +350,8 @@ static int body_unpack(const uint8_t *b, size_t size, pc_meta *m, uint32_t *nslo
 	m->data_length = rd64(b + 32);
 	memcpy(m->cascade, b + 40, 4);
 	if (!all_zero(b + 44, 20)) return PC_ERR_FORMAT;
-	for (i = 0; i < 4; i++) if (m->cascade[i] && layer_len(m->cascade[i]) < 0) return PC_ERR_UNKNOWN_ALG;
+	if ((i = cascade_ok(m->cascade))) return i;
+	if (!(m->flags & PC_F_L4) != !m->cascade[3]) return PC_ERR_FORMAT;
 	*nslots = rd16(b + 128);
 	if (*nslots > PC_MAX_KEYSLOTS) return PC_ERR_FORMAT;
 	if (m->flags & PC_F_SIGNED) {
@@ -619,6 +634,8 @@ const char *pc_strerror(int e)
 	case PC_ERR_NEED_SIGNER: return "volume is signed: trusted signer public keys required";
 	case PC_ERR_WRONG_SIGNER: return "volume is signed by a different key";
 	case PC_ERR_BAD_SIG: return "header signature invalid";
+	case PC_ERR_IO: return "read or write failed";
+	case PC_ERR_CANCELLED: return "cancelled";
 	default: return "unknown error";
 	}
 }

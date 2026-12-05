@@ -59,6 +59,19 @@ A header found at 64 KiB must carry the HIDDEN flag and one at 0 must not (else 
 TESTED: a stock VeraCrypt container has all four regions statistically random (FV-VC-0008); Paladin Crypt
 regions pass the same test with and without a hidden volume (paladin/tests/test_ref.py Container).
 
+## 3a. Creating a container -- normative since 0.2.6
+1. Headers: normal at 0 and its backup at size - 128 KiB (same MS, own salt); hidden header at 64 KiB and its
+   backup at size - 64 KiB when there is a hidden volume, else both regions are RNG output.
+2. Data: the outer data area is filled with zeros encrypted by the outer data cascade (default, like a VeraCrypt
+   full format) or RNG output; the hidden data area (end of the outer data area) with zeros under the hidden
+   cascade. "Quick" skips the outer area -- only for media already full of random data, otherwise free space
+   is visible and the hidden volume is no longer deniable.
+3. A hidden volume needs a password (mode K is not deniable, section 5.3).
+Header rules added with this step: flag L4 (8) is set exactly when cascade L4 is non-zero (writer derives it,
+reader refuses a mismatch); cascade positions follow section 4a (unknown id at a position -> refuse).
+C: pc_create_container / pc_open_container (I/O by callbacks: files, devices, memory). The Format wizard UI
+and the in-volume filesystem (FAT written directly as VeraCrypt does; NTFS/exFAT after mount) come later.
+
 ## 4. Header region (65,536 bytes), password modes P and P+K
 ```
 region = salt[64] || C[65,408] || T[64]

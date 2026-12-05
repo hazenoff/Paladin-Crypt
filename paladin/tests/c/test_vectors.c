@@ -30,6 +30,12 @@ static uint8_t *slurp(const char *dir, const char *name, size_t want)
 	return b;
 }
 
+/* in-memory container for the create/open round trip */
+static uint8_t *g_img;
+static size_t g_img_len;
+static int mem_write(void *io, uint64_t off, const uint8_t *b, size_t n) { (void)io; if (off + n > g_img_len) return 1; memcpy(g_img + off, b, n); return 0; }
+static int mem_read(void *io, uint64_t off, uint8_t *b, size_t n) { (void)io; if (off + n > g_img_len) return 1; memcpy(b, g_img + off, n); return 0; }
+
 static void hex(char *o, const uint8_t *b, size_t n) { size_t i; for (i = 0; i < n; i++) sprintf(o + 2 * i, "%02x", b[i]); }
 
 /* values from vectors.json (V1/V3/V4 ms, V1 region sha3) passed on the command line by the runner */
@@ -197,6 +203,33 @@ int main(int argc, char **argv)
 			CHECK(ok && r == 0 && i == 2048, c ? "V11 data cascade + Threefish L4" : "V10 data cascade (AES-Twofish-Serpent)");
 		}
 		free(db);
+	}
+	{	/* container create/open round trip (outer + hidden, default cascade + Threefish L4), in memory */
+		static const uint8_t casc[4] = { 0x40, 0x41, 0x42, 0x43 };
+		pc_secret so, sh;
+		pc_meta cm;
+		uint8_t oms[64], hms[64], got[64], *blk = malloc(4096);
+		int which = -1, ok;
+		unsigned i;
+		g_img_len = 768 * 1024; g_img = calloc(1, g_img_len);
+		memset(&so, 0, sizeof(so)); memset(&sh, 0, sizeof(sh));
+		so.password = (const uint8_t *)"outer"; so.pwlen = 5; so.t_cost = 3; so.m_cost_kib = 65536;
+		sh = so; sh.password = (const uint8_t *)"hidden"; sh.pwlen = 6;
+		r = pc_create_container(mem_write, NULL, g_img_len, 512, casc, &so, &sh, 128 * 1024, PC_FILL_ENCRYPTED, NULL, NULL, oms, hms);
+		CHECK(r == 0, "container create (outer + hidden)");
+		r = pc_open_container(mem_read, NULL, g_img_len, &so, NULL, NULL, 0, &which, &cm, got);
+		ok = r == 0 && which == 0 && !memcmp(got, oms, 64) && (cm.flags & PC_F_L4) && !memcmp(cm.cascade, casc, 4);
+		if (ok) {                                             /* first outer data units decrypt to zeros */
+			pc_data_ctx *dc;
+			memcpy(blk, g_img + cm.data_offset, 4096);
+			ok = !pc_data_ctx_new(&dc, cm.cascade, got) && !pc_data_decrypt(dc, cm.data_offset / 512, blk, 4096);
+			pc_data_ctx_free(dc);
+			for (i = 0; ok && i < 4096; i++) ok = blk[i] == 0;
+		}
+		CHECK(ok, "container open outer + data decrypts to zeros");
+		r = pc_open_container(mem_read, NULL, g_img_len, &sh, NULL, NULL, 1, &which, &cm, got);
+		CHECK(r == 0 && which == 1 && !memcmp(got, hms, 64) && (cm.flags & PC_F_HIDDEN), "container open hidden from backup header");
+		free(g_img); free(blk);
 	}
 	free(v1); free(v3); free(v4); free(k);
 	printf("%s: %d failure(s)\n", failures ? "FAILED" : "OK", failures);

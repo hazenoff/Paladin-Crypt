@@ -322,6 +322,131 @@ class DataCascade(unittest.TestCase):
         self.assertEqual(c_data((0x40, 0, 0, 0), ms, (1 << 64) - 1, bytes(1024))[0], -1)
 
 
+WRITE_FN = C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_uint64, C.POINTER(C.c_uint8), C.c_size_t)
+READ_FN = C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_uint64, C.POINTER(C.c_uint8), C.c_size_t)
+PROG_FN = C.CFUNCTYPE(C.c_int, C.c_void_p, C.c_uint64, C.c_uint64)
+
+
+class Secret(C.Structure):
+    _fields_ = [("password", C.c_char_p), ("pwlen", C.c_size_t), ("keyfile_hash", C.c_char_p),
+                ("t_cost", C.c_uint32), ("m_cost_kib", C.c_uint32),
+                ("recipients", C.c_void_p), ("nrecipients", C.c_int), ("signer", C.c_void_p)]
+
+
+def secret(pw=b"", recipients=(), argon=FAST):
+    arr = (Pub * len(recipients))(*[pub_from(r) for r in recipients]) if recipients else None
+    s = Secret(pw or None, len(pw), None, argon[0], argon[1], C.cast(arr, C.c_void_p) if arr else None, len(recipients), None)
+    s._keep = arr
+    return s
+
+
+def c_create(size, outer, hidden=None, hidden_size=0, cascade=(0x40, 0x41, 0x42, 0), fill=0, fail_at=None, cancel_at=None):
+    img = bytearray(size)
+    calls = {"n": 0}
+
+    def w(_io, off, buf, n):
+        calls["n"] += 1
+        if fail_at is not None and calls["n"] == fail_at:
+            return 1
+        img[off:off + n] = C.string_at(buf, n)
+        return 0
+
+    def prog(_c, done, total):
+        return 1 if cancel_at is not None and done >= cancel_at else 0
+    wf, pf = WRITE_FN(w), PROG_FN(prog)
+    oms, hms = buf(64), buf(64)
+    r = L.pc_create_container(wf, None, C.c_uint64(size), C.c_uint32(512), bytes(cascade), C.byref(outer),
+                              C.byref(hidden) if hidden else None, C.c_uint64(hidden_size), fill, pf, None, oms, hms)
+    return r, bytes(img), oms.raw, hms.raw
+
+
+def c_open_container(img, sec, key=None, use_backup=0):
+    def rd(_io, off, b, n):
+        C.memmove(b, bytes(img[off:off + n]), n)
+        return 0
+    rf = READ_FN(rd)
+    which, m, ms = C.c_int(-1), Meta(), buf(64)
+    k = C.byref(priv_from(key)) if key else None
+    r = L.pc_open_container(rf, None, C.c_uint64(len(img)), C.byref(sec), k, None, use_backup, C.byref(which), C.byref(m), ms)
+    return r, which.value, m, ms.raw
+
+
+class Containers(unittest.TestCase):
+    SIZE = 2 << 20
+    HID = 512 * 1024
+
+    def check_area(self, img, ms, casc, off, length):
+        d = img[off:off + length]
+        plain = P.cascade_crypt(casc, P.data_keys(ms, casc), off // 512, d, encrypt=False)
+        self.assertEqual(plain, bytes(length))
+
+    def test_outer_and_hidden_full_format(self):
+        casc = (0x40, 0x41, 0x42, 0x43)
+        r, img, oms, hms = c_create(self.SIZE, secret(b"outer"), secret(b"hidden"), self.HID, casc)
+        self.assertEqual(r, 0)
+        o, h = P.container_layout(self.SIZE, self.HID)
+        # outer data (before the hidden area) under outer keys, hidden area under hidden keys
+        self.check_area(img, oms, casc, o["data_offset"], h["data_offset"] - o["data_offset"])
+        self.check_area(img, hms, casc, h["data_offset"], self.HID)
+        # C and the reference both open both volumes, from the headers and from the backups
+        for pw, which, ms in ((b"outer", 0, oms), (b"hidden", 1, hms)):
+            for bk in (0, 1):
+                rr, wh, m, got = c_open_container(img, secret(pw), use_backup=bk)
+                self.assertEqual((rr, wh, got), (0, which, ms), (pw, bk))
+                self.assertEqual(tuple(m.cascade), casc)
+                self.assertTrue(m.flags & 8)                                  # L4 flag follows the cascade
+                rw, rm, rms = P.open_container(img, {"password": pw, "argon": FAST}, use_backup=bool(bk))
+                self.assertEqual((rw, rms), (("outer", "hidden")[which], ms))
+        self.assertEqual(c_open_container(img, secret(b"nope"))[0], -2)
+
+    def test_no_hidden_regions_random_and_modes(self):
+        k = TR.key(1)
+        for sec, opener in ((secret(b"pw"), {}), (secret(b"pw", [k["pk"]]), {"key": k}), (secret(b"", [k["pk"]]), {"key": k})):
+            r, img, oms, _ = c_create(self.SIZE, sec)
+            self.assertEqual(r, 0)
+            for off in (P.REGION, self.SIZE - P.REGION):
+                self.assertLess(TR.chi2(img[off:off + P.REGION]), 400)          # random, like a hidden header
+            rr, wh, m, got = c_open_container(img, sec, key=opener.get("key"))
+            self.assertEqual((rr, wh, got), (0, 0, oms))
+            self.check_area(img, oms, (0x40, 0x41, 0x42, 0), 2 * P.REGION, 4096)
+
+    def test_refusals_cancel_and_io_errors(self):
+        k = TR.key(1)
+        self.assertEqual(c_create(self.SIZE, secret(b"o"), secret(b"", [k["pk"]]), self.HID)[0], -13)   # hidden needs pw
+        self.assertEqual(c_create(self.SIZE, secret(b"o"), secret(b"h"), self.SIZE // 2)[0], -1)         # hidden too big
+        self.assertEqual(c_create(1000, secret(b"o"))[0], -1)
+        self.assertEqual(c_create(self.SIZE, secret(b"o"), cascade=(0x43, 0, 0, 0))[0], -5)
+        self.assertEqual(c_create(self.SIZE, secret(b"o"), fill=7)[0], -1)
+        self.assertEqual(c_create(self.SIZE, secret(b"o"), fail_at=3)[0], -17)
+        self.assertEqual(c_create(self.SIZE, secret(b"o"), cancel_at=1)[0], -18)
+
+    def test_quick_fill_writes_only_headers_and_hidden(self):
+        r, img, oms, hms = c_create(self.SIZE, secret(b"o"), secret(b"h"), self.HID, fill=2)
+        self.assertEqual(r, 0)
+        o, h = P.container_layout(self.SIZE, self.HID)
+        self.assertEqual(img[o["data_offset"]:h["data_offset"]], bytes(h["data_offset"] - o["data_offset"]))
+        self.check_area(img, hms, (0x40, 0x41, 0x42, 0), h["data_offset"], self.HID)
+
+    def test_reference_container_opens_in_c(self):
+        img, ms = P.build_container(self.SIZE, {"password": b"o", "argon": FAST}, {"password": b"h", "argon": FAST}, self.HID)
+        self.assertEqual(c_open_container(img, secret(b"h"))[1:4:2], (1, ms["hidden"]))
+        self.assertEqual(c_open_container(img, secret(b"o"))[1:4:2], (0, ms["outer"]))
+
+    def test_header_cascade_rules(self):
+        for casc, err in (((0x43, 0, 0, 0), -5), ((0, 0, 0, 0x43), -3), ((0x40, 0x40, 0x40, 0x40), -5)):
+            region = buf(P.REGION)
+            m = to_meta(dict(TR.META, cascade=casc))
+            r = L.pc_seal_region_ex(region, C.byref(m), b"pw", C.c_size_t(2), None, C.c_uint32(FAST[0]), C.c_uint32(FAST[1]),
+                                    None, 0, None, None, buf(64))
+            self.assertEqual(r, err, casc)
+        # a header whose L4 flag disagrees with its cascade is refused by both implementations
+        r0, _ = P.seal_region(TR.META, password=b"pw", argon=FAST)
+        bad = TR.reseal_body(r0, b"pw", lambda b: b.__setitem__(slice(8, 12), (8).to_bytes(4, "big")))
+        with self.assertRaises(P.PcError):
+            P.open_region(bad, password=b"pw", argon=FAST)
+        self.assertEqual(c_open(bad, b"pw")[0], -3)
+
+
 class Golden(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

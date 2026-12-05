@@ -80,6 +80,7 @@
     <ClCompile Include="..\..\paladin\core\pc_sym.c" />
     <ClCompile Include="..\..\paladin\core\pc_core.c" />
     <ClCompile Include="..\..\paladin\core\pc_layers.c" />
+    <ClCompile Include="..\..\paladin\core\pc_container.c" />
     <ClCompile Include="..\..\paladin\core\pc_vcglue.c" />
     <ClCompile Include="..\..\paladin\core\pc_testapi.c" />
     <ClCompile Include="..\..\paladin\core\pc_mlkem_unit.c" />

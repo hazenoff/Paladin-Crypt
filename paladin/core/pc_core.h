@@ -52,7 +52,9 @@ enum {
 	PC_ERR_HIDDEN_NEEDS_PW = -13,
 	PC_ERR_NEED_SIGNER = -14, /* signed header: trusted signer public keys required */
 	PC_ERR_WRONG_SIGNER = -15,/* signed by a different key */
-	PC_ERR_BAD_SIG = -16      /* a signature does not verify */
+	PC_ERR_BAD_SIG = -16,     /* a signature does not verify */
+	PC_ERR_IO = -17,          /* read/write callback failed */
+	PC_ERR_CANCELLED = -18    /* progress callback asked to stop */
 };
 
 typedef struct {
@@ -129,6 +131,31 @@ int  pc_data_encrypt(pc_data_ctx *c, uint64_t unit, uint8_t *buf, size_t len);
 int  pc_data_decrypt(pc_data_ctx *c, uint64_t unit, uint8_t *buf, size_t len);
 void pc_data_ctx_free(pc_data_ctx *c);
 int  pc_xts_crypt(uint8_t lid, const uint8_t key1[32], const uint8_t key2[32], uint64_t unit, uint8_t *buf, size_t len, int enc);
+
+/* Containers (spec 3). I/O through callbacks (0 = success). Secrets: password/keyfile_hash and/or recipients
+ * (mode P, P+K, K as pc_seal_region); a hidden volume needs a password. fill: PC_FILL_ENCRYPTED (zeros through the
+ * data cascade, like a VeraCrypt full format; default), PC_FILL_RANDOM (RNG output), PC_FILL_QUICK (outer data area
+ * not written -- only for media already full of random data, else free space is visible; hidden area always written).
+ * progress returns non-zero to cancel. */
+typedef int (*pc_io_write)(void *io, uint64_t off, const uint8_t *buf, size_t len);
+typedef int (*pc_io_read)(void *io, uint64_t off, uint8_t *buf, size_t len);
+typedef int (*pc_progress_fn)(void *ctx, uint64_t done, uint64_t total);
+typedef struct {
+	const uint8_t *password; size_t pwlen; const uint8_t *keyfile_hash;   /* keyfile_hash: 64 bytes or NULL */
+	uint32_t t_cost, m_cost_kib;                                           /* Argon2id (pc_argon2_params(pim)) */
+	const pc_pubkey *recipients; int nrecipients;                         /* P+K / K */
+	const pc_sigkey *signer;                                               /* seal: optional header signer */
+} pc_secret;
+#define PC_FILL_ENCRYPTED 0
+#define PC_FILL_RANDOM    1
+#define PC_FILL_QUICK     2
+int pc_container_layout(uint64_t size, uint32_t sector, uint64_t hidden_size, pc_meta *outer, pc_meta *hidden);
+int pc_create_container(pc_io_write w, void *io, uint64_t size, uint32_t sector, const uint8_t cascade[4],
+                        const pc_secret *outer, const pc_secret *hidden, uint64_t hidden_size, int fill,
+                        pc_progress_fn prog, void *pctx, uint8_t outer_ms[PC_MS], uint8_t hidden_ms[PC_MS]);
+/* tries the header at 0 then the hidden header at 64 KiB (or the backups); *which = 0 outer, 1 hidden */
+int pc_open_container(pc_io_read rd, void *io, uint64_t size, const pc_secret *s, const pc_privkey *key,
+                      const pc_sigpub *signer, int use_backup, int *which, pc_meta *meta, uint8_t ms_out[PC_MS]);
 
 /* PQK1 key files (spec 5.4). key/keysize: pc_privkey (1), pc_pubkey (2), pc_sigkey (3), pc_sigpub (4).
  * Private files need a non-empty password; Argon2id cost (t, m KiB) is stored in the file and bounded.
