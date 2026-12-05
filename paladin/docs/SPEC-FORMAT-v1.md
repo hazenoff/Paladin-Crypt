@@ -1,4 +1,4 @@
-# Paladin Crypt Container Format -- spec v1 DRAFT 0.4 (2026-12-04)
+# Paladin Crypt Container Format -- spec v1 DRAFT 0.5 (2026-12-05)
 
 Product: Paladin Crypt (repo github.com/hazenoff/Paladin-Crypt). Windows only. "PQV1" stays as the on-disk magic.
 (The VeraCrypt name and look-alikes are barred: FV-VC-0002.)
@@ -41,8 +41,8 @@ Non-goals (v1)
 | Data cascade L1 | AES-256-XTS | 0x40 | VeraCrypt (AES-NI) | |
 | Data cascade L2 | Twofish-256-XTS | 0x41 | VeraCrypt | |
 | Data cascade L3 | Serpent-256-XTS | 0x42 | VeraCrypt | |
-| Data cascade L4 | Threefish-1024 (native tweak = sector) | 0x43 | NEW (Skein reference) | optional layer; 128-byte block |
-| Alt L4 | XChaCha20 (sector nonce) | 0x44 | NEW | optional, ARX family |
+| Data cascade L4 | Threefish-1024 (tweak = unit, block) | 0x43 | own C from Skein 1.3 spec, checked vs Skein reference | optional layer; 128-byte block (section 4b) |
+| Alt L4 | XChaCha20 (unit nonce) | 0x44 | own C (header code) | optional; weaker than 0x43 (section 4b) |
 
 liboqs is used ONLY in the test harness (oracle + KATs): its README says not for production (FV-PQC-0002).
 
@@ -97,6 +97,25 @@ off  size  field
 Data keys depend on MS only, so password change / header rewrite never touches data:
 `K_i = HKDF-SHA3-512(ikm=MS, salt="", info="PQV1 data" || i || id_i, L)`, L = 64 (XTS ciphers),
 144 (Threefish-1024 key 128 + tweak base 16), 32 (XChaCha20). Default cascade: AES, Twofish, Serpent (XTS), L4 off.
+
+## 4b. L4 data layers (0x43, 0x44) -- normative since 0.2.5
+Data unit = 512 bytes, numbered like VeraCrypt XTS data units: u = absolute byte offset in the volume / 512.
+Cascade order: L1..L4 is listed outer -> inner, like a VeraCrypt cascade name. On write the innermost layer is
+applied first: plaintext -> L4 -> L3 -> L2 -> L1 -> disk; read is the reverse. Same as VeraCrypt, where
+"AES-Twofish-Serpent" is the array {SERPENT, TWOFISH, AES}, encrypted first-to-last (Serpent first) and named
+last-to-first (Common/Crypto.c EncryptBuffer / EAGetName, FV-VC-0024).
+```
+0x43 Threefish-1024   key = K[128] || TB[16] (from the 144-byte data key)
+     unit u = 4 blocks of 128 bytes; block j (0..3): C_j = Threefish-1024(K, tweak = TB XOR (LE64(u) || LE64(j)), P_j)
+     Threefish-1024 = Skein 1.3 (1 Oct 2010) sections 3.3.1-3.3.2, C240 = 0x1BD11BDAA9FC1A22, 80 rounds,
+     words little-endian. Each block position has its own tweak (tweakable-block-cipher mode, deterministic per
+     position like XTS).
+0x44 XChaCha20        key[32]; unit u XOR XChaCha20(key, nonce = LE64(u) || 0^16, counter 0)
+     Deterministic per unit: a rewritten unit reuses its keystream, so two snapshots of a unit give the XOR of
+     the two L3 outputs. Acceptable only as an extra layer under the XTS cascade; 0x43 is the recommended L4.
+```
+Unit numbers must not wrap past 2^64 - 1 (refused). Vectors: V6 (0x43, incl. two Threefish-1024 KATs),
+V7 (0x44); both over units 0xFFFFFFFF..0x100000000 (64-bit carry).
 
 ## 5. Keyslots and unlock modes
 ### 5.1 Keyslot (16,150 bytes)
@@ -166,4 +185,4 @@ kernel stack. The mount app opens the header and hands the driver derived data k
 - Which VeraCrypt files remain TrueCrypt-3.0-only (licence read).
 - HQC CVE-2025-48946 status after the 20250822 update (vendor advisory).
 - Keyfile pool: adopt VeraCrypt's algorithm byte-exact (spec + vector).
-- Threefish-1024 and XChaCha20 data layers: implementation + vectors (L4 off by default until then).
+- ~~Threefish-1024 and XChaCha20 data layers~~ DONE 0.2.5 (section 4b, V6/V7). L4 stays off by default.

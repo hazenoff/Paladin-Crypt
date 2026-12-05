@@ -4,6 +4,7 @@
   PC_LIBOQS=/path/liboqs.so python3 -I paladin/tests/test_ref.py            # run all tests
   PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-vectors DIR    # (re)write golden vectors
   PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --check-vectors DIR    # vectors still open/verify
+  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-l4-vectors DIR # add/replace V6/V7 only
 """
 import hashlib, json, os, struct, sys, unittest
 
@@ -34,6 +35,16 @@ def chi2(b):
 
 META = {"volume_size": 8 << 20, "data_offset": 131072, "data_length": (8 << 20) - 262144,
         "sector_size": 512, "cascade": P.DEFAULT_CASCADE, "flags": 0}
+
+# L4 vector inputs (V6 Threefish-1024 layer, V7 XChaCha20 layer): two units across the 2^32 boundary
+L4_UNIT = 0xFFFFFFFF
+L4_PLAIN = bytes((i * 7 + 3) & 0xFF for i in range(1024))
+L4_KEYS = {0x43: bytes(range(144)), 0x44: bytes(range(32))}
+# raw Threefish-1024 KATs: (key, tweak, plaintext)
+TF_KAT_IN = [(bytes(128), bytes(16), bytes(128)),
+             (bytes(range(0x10, 0x90)), bytes(range(16)), bytes(range(0xFF, 0x7F, -1)))]
+# Skein 1.3 (1 Oct 2010) Appendix C: first 16 result bytes for message 0xFF (C.2 Skein-512-512, C.3 Skein-1024-1024)
+SKEIN13_APPX_C = {512: "71b7bce6fe6452227b9ced6014249e5b", 1024: "e62c05802ea0152407cdd8787fda9e35"}
 
 _KEYS = {}
 
@@ -283,6 +294,66 @@ class Container(unittest.TestCase):
             P.container_layout(self.SIZE, hidden_size=self.SIZE // 2)
 
 
+class L4Layers(unittest.TestCase):
+    def test_threefish_matches_skein_reference(self):
+        try:
+            import skein
+        except ImportError:
+            if os.environ.get("CI"):
+                raise                                   # the oracle is mandatory in CI
+            self.skipTest("pyskein not installed (CI installs it)")
+        # the oracle itself must be Skein 1.3 (C240): check it against the specification's Appendix C
+        for bits, h in SKEIN13_APPX_C.items():
+            self.assertEqual(getattr(skein, "skein%d" % bits)(b"\xff").hexdigest()[:32], h)
+        for k, t, b in TF_KAT_IN + [(os.urandom(128), os.urandom(16), os.urandom(128)) for _ in range(8)]:
+            c = P.threefish1024_encrypt(k, t, b)
+            self.assertEqual(c, skein.threefish(k, t).encrypt_block(b))
+            self.assertEqual(P.threefish1024_decrypt(k, t, c), b)
+
+    def test_layers_roundtrip_position_and_key(self):
+        for lid, kl in ((0x43, 144), (0x44, 32)):
+            k, d = os.urandom(kl), os.urandom(2048)
+            e = P.l4_crypt(lid, k, 7, d)
+            self.assertNotEqual(e, d)
+            self.assertEqual(P.l4_crypt(lid, k, 7, e, encrypt=False), d)
+            self.assertEqual(P.l4_crypt(lid, k, 8, d[512:]), e[512:])              # unit-local
+            self.assertNotEqual(P.l4_crypt(lid, k, 8, d[:512]), e[:512])           # position matters
+            self.assertNotEqual(P.l4_crypt(lid, bytes(kl), 7, d), e)              # key matters
+        e = P.l4_crypt(0x43, bytes(144), 0, bytes(512))
+        self.assertEqual(len({e[i:i + 128] for i in range(0, 512, 128)}), 4)      # block index in the tweak
+
+    def test_layer_bad_input(self):
+        for args in ((0x43, bytes(144), 0, bytes(100)), (0x43, bytes(143), 0, bytes(512)),
+                     (0x44, bytes(31), 0, bytes(512)), (0x40, bytes(64), 0, bytes(512)),
+                     (0x44, bytes(32), (1 << 64) - 1, bytes(1024)), (0x44, bytes(32), -1, bytes(512))):
+            with self.assertRaises(P.PcError):
+                P.l4_crypt(*args)
+        self.assertEqual(len(P.l4_crypt(0x44, bytes(32), (1 << 64) - 1, bytes(512))), 512)   # last unit is fine
+
+
+def l4_vectors():
+    out = []
+    for vid, lid in (("V6", 0x43), ("V7", 0x44)):
+        c = P.l4_crypt(lid, L4_KEYS[lid], L4_UNIT, L4_PLAIN)
+        v = {"id": vid, "mode": "L4", "deterministic": True, "layer": lid, "unit": L4_UNIT,
+             "key": "bytes(range(%d))" % len(L4_KEYS[lid]), "plaintext": "bytes((i*7+3)&0xff for i in range(1024))",
+             "ct_first64": c[:64].hex(), "ct_sha3_256": hashlib.sha3_256(c).hexdigest()}
+        if lid == 0x43:
+            v["threefish_kat"] = [{"key": k.hex(), "tweak": t.hex(), "pt": b.hex(),
+                                   "ct": P.threefish1024_encrypt(k, t, b).hex()} for k, t, b in TF_KAT_IN]
+        out.append(v)
+    return out
+
+
+def write_l4_vectors(d):
+    """Add/replace only V6/V7 in an existing vectors.json (V3/V4 are random artifacts: never regenerated)."""
+    p = os.path.join(d, "vectors.json")
+    v = json.load(open(p))
+    v["vectors"] = [x for x in v["vectors"] if x["id"] not in ("V6", "V7")] + l4_vectors()
+    json.dump(v, open(p, "w"), indent=1)
+    print("wrote V6/V7 to", p)
+
+
 # ---------------------------------------------------------------- golden vectors
 def write_vectors(d):
     os.makedirs(d, exist_ok=True)
@@ -328,6 +399,7 @@ def write_vectors(d):
     out["vectors"].append({"id": "V5", "mode": "combiner", "deterministic": True,
                            "inputs": "ss_x=0x11*32 ss_m=0x22*32 ss_h=0x33*32 pk_x=0x01*32 ct_x=0x04*32 pk_m=0x02*1568 ct_m=0x05*1568 pk_h=0x03*7237 ct_h=0x06*14421",
                            "ss": P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), pk, z(32, 4), z(1568, 5), z(14421, 6)).hex()})
+    out["vectors"] += l4_vectors()
     json.dump(out, open(os.path.join(d, "vectors.json"), "w"), indent=1)
     print("wrote", len(out["vectors"]), "vectors to", d)
 
@@ -347,6 +419,13 @@ def check_vectors(d):
                 got = P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), (z(32, 1), z(1568, 2), z(7237, 3)),
                                 z(32, 4), z(1568, 5), z(14421, 6)).hex()
                 ok = got == x["ss"]
+            elif x["mode"] == "L4":
+                c = P.l4_crypt(x["layer"], L4_KEYS[x["layer"]], x["unit"], L4_PLAIN)
+                ok = (hashlib.sha3_256(c).hexdigest() == x["ct_sha3_256"] and c[:64].hex() == x["ct_first64"]
+                      and P.l4_crypt(x["layer"], L4_KEYS[x["layer"]], x["unit"], c, encrypt=False) == L4_PLAIN)
+                for kat in x.get("threefish_kat", []):
+                    k, t, b = (bytes.fromhex(kat[n]) for n in ("key", "tweak", "pt"))
+                    ok = ok and P.threefish1024_encrypt(k, t, b).hex() == kat["ct"]
             else:
                 r = open(os.path.join(d, x["file"]), "rb").read()
                 argon = tuple(x.get("argon", v["argon_test"]))
@@ -371,6 +450,8 @@ def check_vectors(d):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--write-vectors":
         write_vectors(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--write-l4-vectors":
+        write_l4_vectors(sys.argv[2])
     elif len(sys.argv) == 3 and sys.argv[1] == "--check-vectors":
         sys.exit(1 if check_vectors(sys.argv[2]) else 0)
     else:

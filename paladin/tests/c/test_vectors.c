@@ -98,6 +98,36 @@ int main(int argc, char **argv)
 		CHECK(pc_open_region(region, (const uint8_t *)"pw", 2, NULL, 3, 65536, NULL, &got, h) == PC_ERR_NEED_SIGNER, "signer required");
 		free(sk); free(sk2);
 	}
+	{	/* L4 layers: values from vectors.json V6/V7 (test_core.py checks they stay in sync) */
+		static const char *tf_kat_ct[2] = { "f05c3d0a3d05b304f785ddc7d1e036015c8aa76e2f217b06c6e1544c0bc1a90df0accb9473c24e0fd54fea68057f43329cb454761d6df5cf7b2e9b3614fbd5a20b2e4760b40603540d82eabc5482c171c832afbe68406bc39500367a592943fa9a5b4a43286ca3c4cf46104b443143d560a4b230488311df4feef7e1dfe8391e",
+			"a6654ddbd73cc3b05dd777105aa849bce49372eaaffc5568d254771bab85531c94f780e7ffaae430d5d8af8c70eebbe1760f3b42b737a89cb363490d670314bd8aa41ee63c2e1f45fbd477922f8360b388d6125ea6c7af0ad7056d01796e90c83313f4150a5716b30ed5f569288ae974ce2b4347926fce57de44512177dd7cde" };
+		static const char *l4_sha3[2] = { "ce023e0434ec294ea84b8efdefe2cdcc7fb415264935b280eebf2a14a17cd3b8", "429eb5c716f5d9a80bfb7c62bc0debf0be696271ae56bb72d6269b327930a5c6" };
+		static const uint8_t lids[2] = { PC_L4_THREEFISH, PC_L4_XCHACHA };
+		uint8_t key[144], tw[16], pt[128], ct[128], back[128], buf[1024], hh[32];
+		char hx2[300];
+		int i, t;
+		for (t = 0; t < 2; t++) {
+			for (i = 0; i < 128; i++) { key[i] = t ? (uint8_t)(0x10 + i) : 0; pt[i] = t ? (uint8_t)(0xFF - i) : 0; }
+			for (i = 0; i < 16; i++) tw[i] = t ? (uint8_t)i : 0;
+			pc_threefish1024_encrypt(key, tw, pt, ct);
+			pc_threefish1024_decrypt(key, tw, ct, back);
+			hex(hx2, ct, 128);
+			CHECK(!strcmp(hx2, tf_kat_ct[t]) && !memcmp(back, pt, 128), t ? "Threefish-1024 KAT 2" : "Threefish-1024 KAT 1 (zero)");
+		}
+		for (i = 0; i < 144; i++) key[i] = (uint8_t)i;
+		for (t = 0; t < 2; t++) {
+			for (i = 0; i < 1024; i++) buf[i] = (uint8_t)(i * 7 + 3);
+			r = pc_l4_encrypt(lids[t], key, t ? 32 : 144, 0xFFFFFFFFull, buf, sizeof(buf));
+			pc_sha3_256(hh, buf, sizeof(buf)); hex(hx2, hh, 32);
+			CHECK(r == 0 && !strcmp(hx2, l4_sha3[t]), t ? "V7 XChaCha20 layer" : "V6 Threefish-1024 layer");
+			r = pc_l4_decrypt(lids[t], key, t ? 32 : 144, 0xFFFFFFFFull, buf, sizeof(buf));
+			for (i = 0; i < 1024 && buf[i] == (uint8_t)(i * 7 + 3); i++) ;
+			CHECK(r == 0 && i == 1024, t ? "V7 decrypt" : "V6 decrypt");
+		}
+		CHECK(pc_l4_encrypt(PC_L4_XCHACHA, key, 32, ~0ull, buf, 1024) == PC_ERR_ARG
+		      && pc_l4_encrypt(PC_L4_THREEFISH, key, 144, 0, buf, 100) == PC_ERR_ARG
+		      && pc_l4_encrypt(0x40, key, 64, 0, buf, 512) == PC_ERR_UNKNOWN_ALG, "L4 bad input refused");
+	}
 	free(v1); free(v3); free(v4); free(k);
 	printf("%s: %d failure(s)\n", failures ? "FAILED" : "OK", failures);
 	return failures ? 1 : 0;

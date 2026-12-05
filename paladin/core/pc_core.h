@@ -107,6 +107,19 @@ int pc_open_region_ex(const uint8_t region[PC_REGION],
 /* concatenated data keys for the non-zero layers of cascade; returns bytes written or <0 */
 int pc_data_keys(const uint8_t ms[PC_MS], const uint8_t cascade[4], uint8_t *out, size_t outcap);
 
+/* L4 data layers (spec 4b). Whole 512-byte data units, `unit` = number of the first unit (absolute byte
+ * offset in the volume / 512, as VeraCrypt XTS). In place. PC_ERR_ARG on bad length/key size or unit-number
+ * wrap, PC_ERR_UNKNOWN_ALG for an id that is not an L4 layer. On write L4 is applied FIRST (innermost). */
+#define PC_DATA_UNIT          512
+#define PC_L4_THREEFISH       0x43
+#define PC_L4_XCHACHA         0x44
+#define PC_L4_THREEFISH_KEY   144   /* K[128] || tweak base[16] */
+#define PC_L4_XCHACHA_KEY     32
+int pc_l4_encrypt(uint8_t lid, const uint8_t *key, size_t keylen, uint64_t unit, uint8_t *buf, size_t len);
+int pc_l4_decrypt(uint8_t lid, const uint8_t *key, size_t keylen, uint64_t unit, uint8_t *buf, size_t len);
+void pc_threefish1024_encrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
+void pc_threefish1024_decrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
+
 /* hybrid KEM combiner (exposed for vectors) */
 void pc_combine(uint8_t ss[64], const uint8_t ss_x[32], const uint8_t ss_m[32], const uint8_t ss_h[32],
                 const pc_pubkey *pk, const uint8_t *ct_x, const uint8_t *ct_m, const uint8_t *ct_h);

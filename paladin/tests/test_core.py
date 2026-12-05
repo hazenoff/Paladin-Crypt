@@ -169,6 +169,53 @@ class Primitives(unittest.TestCase):
         self.assertLess(L.pc_data_keys(ms, bytes((0x99, 0, 0, 0)), buf(512), C.c_size_t(512)), 0)
 
 
+class L4(unittest.TestCase):
+    def c_l4(self, fn, lid, key, unit, data):
+        b = C.create_string_buffer(data, len(data))
+        r = fn(C.c_uint8(lid), key, C.c_size_t(len(key)), C.c_uint64(unit), b, C.c_size_t(len(data)))
+        return r, b.raw[:len(data)]
+
+    def test_threefish_block_vs_reference_and_skein(self):
+        try:
+            import skein
+        except ImportError:
+            if os.environ.get("CI"):
+                raise                                   # the oracle is mandatory in CI
+            skein = None
+        for k, t, b in TR.TF_KAT_IN + [(os.urandom(128), os.urandom(16), os.urandom(128)) for _ in range(16)]:
+            o, back = C.create_string_buffer(128), C.create_string_buffer(128)
+            L.pc_threefish1024_encrypt(k, t, b, o)
+            self.assertEqual(o.raw[:128], P.threefish1024_encrypt(k, t, b))
+            if skein:
+                self.assertEqual(o.raw[:128], skein.threefish(k, t).encrypt_block(b))
+            L.pc_threefish1024_decrypt(k, t, o.raw[:128], back)
+            self.assertEqual(back.raw[:128], b)
+
+    def test_layers_vs_reference(self):
+        for lid, kl in ((0x43, 144), (0x44, 32)):
+            for unit, n in ((0, 1), (12345, 3), (0xFFFFFFFF, 2), ((1 << 64) - 2, 2)):
+                k, d = os.urandom(kl), os.urandom(512 * n)
+                r, e = self.c_l4(L.pc_l4_encrypt, lid, k, unit, d)
+                self.assertEqual((r, e), (0, P.l4_crypt(lid, k, unit, d)), (lid, unit))
+                r, back = self.c_l4(L.pc_l4_decrypt, lid, k, unit, e)
+                self.assertEqual((r, back), (0, d))
+
+    def test_layers_bad_input(self):
+        k = bytes(144)
+        self.assertEqual(self.c_l4(L.pc_l4_encrypt, 0x43, k, 0, bytes(100))[0], -1)
+        self.assertEqual(self.c_l4(L.pc_l4_encrypt, 0x43, k[:143], 0, bytes(512))[0], -1)
+        self.assertEqual(self.c_l4(L.pc_l4_encrypt, 0x44, k[:31], 0, bytes(512))[0], -1)
+        self.assertEqual(self.c_l4(L.pc_l4_encrypt, 0x44, k[:32], (1 << 64) - 1, bytes(1024))[0], -1)
+        self.assertEqual(self.c_l4(L.pc_l4_encrypt, 0x40, k[:64], 0, bytes(512))[0], -5)
+        self.assertEqual(self.c_l4(L.pc_l4_encrypt, 0x44, k[:32], (1 << 64) - 1, bytes(512))[0], 0)
+
+    def test_c_vector_constants_match_vectors_json(self):
+        v = {x["id"]: x for x in json.load(open(os.path.join(VEC, "vectors.json")))["vectors"]}
+        src = open(os.path.join(HERE, "c", "test_vectors.c")).read()
+        for h in [v["V6"]["ct_sha3_256"], v["V7"]["ct_sha3_256"]] + [k["ct"] for k in v["V6"]["threefish_kat"]]:
+            self.assertIn('"%s"' % h, src)
+
+
 class Golden(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

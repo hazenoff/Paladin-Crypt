@@ -124,6 +124,109 @@ def data_keys(ms, cascade):
     return out
 
 
+# ---------------------------------------------------------------- L4 data layers (ids 0x43, 0x44)
+# Threefish-1024 per Skein 1.3 (Ferguson et al., 1 Oct 2010) sections 3.3.1-3.3.2 with C240; verified against
+# pyskein (Skein reference code) in tests. Data unit = 512 bytes, numbered like VeraCrypt XTS data units
+# (absolute byte offset in the volume / 512). On write the cascade is applied innermost-first: L4, L3, L2, L1
+# (as VeraCrypt: "AES-Twofish-Serpent" encrypts with Serpent first), so L4 sees plaintext and L1 writes to disk.
+DATA_UNIT = 512
+_M64 = (1 << 64) - 1
+_C240 = 0x1BD11BDAA9FC1A22
+_TF_R = ((24, 13, 8, 47, 8, 17, 22, 37), (38, 19, 10, 55, 49, 18, 23, 52), (33, 4, 51, 13, 34, 41, 59, 17),
+         (5, 20, 48, 41, 47, 28, 16, 25), (41, 9, 37, 31, 12, 47, 44, 30), (16, 34, 56, 51, 4, 53, 42, 41),
+         (31, 44, 47, 46, 19, 42, 44, 25), (9, 48, 35, 52, 23, 31, 37, 20))
+_TF_PI = (0, 9, 2, 13, 6, 11, 4, 15, 10, 7, 12, 3, 14, 5, 8, 1)
+
+
+def _tf_subkeys(key, tweak):
+    k = list(struct.unpack("<16Q", key))
+    p = _C240
+    for w in k:
+        p ^= w
+    k.append(p)
+    t = list(struct.unpack("<2Q", tweak))
+    t.append(t[0] ^ t[1])
+    ks = []
+    for s in range(21):
+        sk = [k[(s + i) % 17] for i in range(16)]
+        sk[13] = (sk[13] + t[s % 3]) & _M64
+        sk[14] = (sk[14] + t[(s + 1) % 3]) & _M64
+        sk[15] = (sk[15] + s) & _M64
+        ks.append(sk)
+    return ks
+
+
+def threefish1024_encrypt(key, tweak, block):
+    """Threefish-1024: key 128 bytes, tweak 16 bytes, block 128 bytes (little-endian words)."""
+    ks = _tf_subkeys(key, tweak)
+    v = list(struct.unpack("<16Q", block))
+    for d in range(80):
+        if d % 4 == 0:
+            v = [(a + b) & _M64 for a, b in zip(v, ks[d // 4])]
+        f = [0] * 16
+        for j in range(8):
+            x0, x1 = v[2 * j], v[2 * j + 1]
+            r = _TF_R[d % 8][j]
+            y0 = (x0 + x1) & _M64
+            f[2 * j] = y0
+            f[2 * j + 1] = (((x1 << r) | (x1 >> (64 - r))) & _M64) ^ y0
+        v = [f[_TF_PI[i]] for i in range(16)]
+    v = [(a + b) & _M64 for a, b in zip(v, ks[20])]
+    return struct.pack("<16Q", *v)
+
+
+def threefish1024_decrypt(key, tweak, block):
+    ks = _tf_subkeys(key, tweak)
+    v = [(a - b) & _M64 for a, b in zip(struct.unpack("<16Q", block), ks[20])]
+    for d in range(79, -1, -1):
+        f = [0] * 16
+        for i in range(16):
+            f[_TF_PI[i]] = v[i]
+        for j in range(8):
+            y0, y1 = f[2 * j], f[2 * j + 1]
+            r = _TF_R[d % 8][j]
+            x1 = y1 ^ y0
+            x1 = ((x1 >> r) | (x1 << (64 - r))) & _M64
+            f[2 * j], f[2 * j + 1] = (y0 - x1) & _M64, x1
+        v = f
+        if d % 4 == 0:
+            v = [(a - b) & _M64 for a, b in zip(v, ks[d // 4])]
+    return struct.pack("<16Q", *v)
+
+
+def _tf_tweak(base, unit, j):
+    return xor(base, struct.pack("<QQ", unit, j))
+
+
+def l4_crypt(lid, key, unit, data, encrypt=True):
+    """L4 layer over whole 512-byte data units starting at data unit number `unit`.
+    0x43 Threefish-1024: key = K[128] || TB[16]; block j (0..3) of unit u uses tweak TB XOR (LE64(u) || LE64(j)).
+    0x44 XChaCha20: key[32]; unit u is XORed with the keystream for nonce LE64(u) || 0^16, counter 0.
+         Deterministic per unit (rewriting a unit reuses its keystream): it is an extra layer UNDER the XTS
+         cascade, never a stand-alone cipher; Threefish is the recommended L4."""
+    if len(data) % DATA_UNIT:
+        raise PcError("L4 data must be whole 512-byte units")
+    if unit < 0 or unit + len(data) // DATA_UNIT > (1 << 64):
+        raise PcError("data unit number out of range")
+    out = bytearray()
+    for n in range(len(data) // DATA_UNIT):
+        u = unit + n
+        chunk = data[n * DATA_UNIT:(n + 1) * DATA_UNIT]
+        if lid == 0x43:
+            if len(key) != 144:
+                raise PcError("Threefish-1024 layer key must be 144 bytes")
+            f = threefish1024_encrypt if encrypt else threefish1024_decrypt
+            for j in range(4):
+                out += f(key[:128], _tf_tweak(key[128:], u, j), chunk[128 * j:128 * (j + 1)])
+        elif lid == 0x44:
+            if len(key) != 32:
+                raise PcError("XChaCha20 layer key must be 32 bytes")
+            out += ChaCha20.new(key=key, nonce=struct.pack("<Q", u) + bytes(16)).encrypt(chunk)
+        else:
+            raise PcError("not an L4 layer id: 0x%02x" % lid)
+    return bytes(out)
+
+
 # ---------------------------------------------------------------- recipient keys
 def recipient_keygen():
     x = X25519PrivateKey.generate()
