@@ -4,7 +4,7 @@
   PC_LIBOQS=/path/liboqs.so python3 -I paladin/tests/test_ref.py            # run all tests
   PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-vectors DIR    # (re)write golden vectors
   PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --check-vectors DIR    # vectors still open/verify
-  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-l4-vectors DIR # add/replace V6-V9 only
+  PC_LIBOQS=... python3 -I paladin/tests/test_ref.py --write-l4-vectors DIR # add/replace V6-V11 only
 """
 import hashlib, json, os, struct, sys, unittest
 
@@ -45,6 +45,25 @@ TF_KAT_IN = [(bytes(128), bytes(16), bytes(128)),
              (bytes(range(0x10, 0x90)), bytes(range(16)), bytes(range(0xFF, 0x7F, -1)))]
 # Skein 1.3 (1 Oct 2010) Appendix C: first 16 result bytes for message 0xFF (C.2 Skein-512-512, C.3 Skein-1024-1024)
 SKEIN13_APPX_C = {512: "71b7bce6fe6452227b9ced6014249e5b", 1024: "e62c05802ea0152407cdd8787fda9e35"}
+
+# VeraCrypt Common/Tests.c TestSectorBufEncryption (f38c809): key1, key2 (0..255 with IEEE 1619 vector 14 key2 over
+# the first 32 bytes), plaintext = vector 14 plaintext in each of 4 units, first unit 0xFFFFFFFFFF - case,
+# CRC32 of the 4 encrypted units per EA. EAs listed in VeraCrypt array order (encrypted first-to-last).
+VC_KEY1 = bytes.fromhex("2718281828459045235360287471352662497757247093699959574966967627"
+                        "3141592653589793238462643383279502884197169399375105820974944592"
+                        "000000ffffffffff00000000000102030405060708090a0b0c0d0e0f10111213")
+VC_KEY2 = bytes.fromhex("3141592653589793238462643383279502884197169399375105820974944592") + bytes(range(32, 96))
+VC_PLAIN = bytes(range(256)) * 2
+VC_SECTOR_CRC = {
+    "AES": ((0x40,), (0x888f2990, 0xea28ea34, 0xe058f5a2, 0x10473dc9)),
+    "Serpent": ((0x42,), (0x7edfecb3, 0x357baaaa, 0xc7b9fca5, 0xb5263e0c)),
+    "Twofish": ((0x41,), (0x91525124, 0x2895cc47, 0x6bee346d, 0xb1c45759)),
+    "AES-Twofish": ((0x41, 0x40), (0x6cea7fa2, 0x69052c4c, 0x88db8de5, 0xf16fd8c5)),
+    "AES-Twofish-Serpent": ((0x42, 0x41, 0x40), (0xa2d7d82a, 0xdbf76412, 0xdf0ea03e, 0xdadedff7)),
+    "Serpent-AES": ((0x40, 0x42), (0x6dd133b3, 0x0e5717d2, 0x39f83cd9, 0x8a79fa2c)),
+    "Serpent-Twofish-AES": ((0x40, 0x41, 0x42), (0xe536daf8, 0x3ae89e7f, 0x2cc1301a, 0xcac7bdc7)),
+    "Twofish-Serpent": ((0x42, 0x41), (0x2686c859, 0x8a201780, 0x8dd13796, 0xe95196cb)),
+}
 
 _KEYS = {}
 
@@ -331,6 +350,42 @@ class L4Layers(unittest.TestCase):
         self.assertEqual(len(P.l4_crypt(0x44, bytes(32), (1 << 64) - 1, bytes(512))), 512)   # last unit is fine
 
 
+class DataCascade(unittest.TestCase):
+    def test_veracrypt_sector_known_answers(self):
+        """Reference XTS (independent AES/Twofish/Serpent) reproduces VeraCrypt's own self-test CRCs."""
+        import zlib
+        for name, (ids, crcs) in VC_SECTOR_CRC.items():
+            for case, want in enumerate(crcs):
+                buf = VC_PLAIN * 4
+                for i, lid in enumerate(ids):
+                    buf = P.xts_crypt(lid, VC_KEY1[32 * i:32 * i + 32] + VC_KEY2[32 * i:32 * i + 32], 0xFFFFFFFFFF - case, buf)
+                self.assertEqual(zlib.crc32(buf), want, (name, case))
+
+    def test_ieee1619_vector14_aes(self):
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        k = VC_KEY1[:32] + VC_KEY2[:32]
+        tweak = (0xFFFFFFFFFF).to_bytes(16, "little")
+        ref = Cipher(algorithms.AES(k), modes.XTS(tweak)).encryptor().update(VC_PLAIN)
+        self.assertEqual(P.xts_crypt(0x40, k, 0xFFFFFFFFFF, VC_PLAIN), ref)
+        self.assertEqual(ref[:8].hex(), "64497e5a831e4a93")         # Tests.c vector 14 ciphertext starts so
+
+    def test_cascade_roundtrip_order_and_keys(self):
+        ms = os.urandom(64)
+        d = os.urandom(2048)
+        for casc in ((0x40, 0x41, 0x42, 0), (0x40, 0x41, 0x42, 0x43), (0x42, 0, 0, 0x44), (0x41, 0, 0, 0)):
+            keys = P.data_keys(ms, casc)
+            e = P.cascade_crypt(casc, keys, 300, d)
+            self.assertEqual(P.cascade_crypt(casc, keys, 300, e, encrypt=False), d)
+            # innermost first: encrypting with the layers one by one in L4..L1 order gives the same
+            x = d
+            for lid, k in reversed(keys):
+                x = P.xts_crypt(lid, k, 300, x) if lid < 0x43 else P.l4_crypt(lid, k, 300, x)
+            self.assertEqual(x, e)
+        for bad in ((0x43, 0, 0, 0), (0, 0, 0, 0x43), (0x40, 0x41, 0x42, 0x40), (0x45, 0, 0, 0)):
+            with self.assertRaises(P.PcError):
+                P.cascade_crypt(bad, [], 0, bytes(512))
+
+
 class KeyFiles(unittest.TestCase):
     PW = b"key file pw"
 
@@ -407,13 +462,33 @@ def keyfile_vectors(d):
              "recipient": "recipient1.json", "sha3_256": hashlib.sha3_256(f9).hexdigest()}]
 
 
+DATA_PLAIN = bytes((i * 13 + 5) & 0xFF for i in range(2048))
+DATA_UNIT0 = 256                                   # first data unit of a normal volume (offset 128 KiB / 512)
+
+
+def data_vectors(d):
+    """V10 default cascade, V11 default + Threefish L4; MS = V1's MS; 4 units from unit 256."""
+    v1 = [x for x in json.load(open(os.path.join(d, "vectors.json")))["vectors"] if x["id"] == "V1"][0]
+    ms = bytes.fromhex(v1["ms"])
+    out = []
+    for vid, casc in (("V10", (0x40, 0x41, 0x42, 0)), ("V11", (0x40, 0x41, 0x42, 0x43))):
+        c = P.cascade_crypt(casc, P.data_keys(ms, casc), DATA_UNIT0, DATA_PLAIN)
+        out.append({"id": vid, "mode": "data", "deterministic": True, "ms_from": "V1", "cascade": list(casc),
+                    "unit": DATA_UNIT0, "plaintext": "bytes((i*13+5)&0xff for i in range(2048))",
+                    "ct_first64": c[:64].hex(), "ct_sha3_256": hashlib.sha3_256(c).hexdigest()})
+    return out
+
+
 def write_l4_vectors(d):
-    """Add/replace only V6-V9 in an existing vectors.json (V3/V4 are random artifacts: never regenerated)."""
+    """Add/replace only V6-V11 in an existing vectors.json (V3/V4 are random artifacts: never regenerated)."""
     p = os.path.join(d, "vectors.json")
     v = json.load(open(p))
-    v["vectors"] = [x for x in v["vectors"] if x["id"] not in ("V6", "V7", "V8", "V9")] + l4_vectors() + keyfile_vectors(d)
+    keep = [x for x in v["vectors"] if x["id"] not in ("V6", "V7", "V8", "V9", "V10", "V11")]
+    v["vectors"] = keep
     json.dump(v, open(p, "w"), indent=1)
-    print("wrote V6-V9 to", p)
+    v["vectors"] = keep + l4_vectors() + keyfile_vectors(d) + data_vectors(d)
+    json.dump(v, open(p, "w"), indent=1)
+    print("wrote V6-V11 to", p)
 
 
 # ---------------------------------------------------------------- golden vectors
@@ -463,6 +538,8 @@ def write_vectors(d):
                            "ss": P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), pk, z(32, 4), z(1568, 5), z(14421, 6)).hex()})
     out["vectors"] += l4_vectors() + keyfile_vectors(d)
     json.dump(out, open(os.path.join(d, "vectors.json"), "w"), indent=1)
+    out["vectors"] += data_vectors(d)
+    json.dump(out, open(os.path.join(d, "vectors.json"), "w"), indent=1)
     print("wrote", len(out["vectors"]), "vectors to", d)
 
 
@@ -481,6 +558,12 @@ def check_vectors(d):
                 got = P.combine(z(32, 0x11), z(32, 0x22), z(32, 0x33), (z(32, 1), z(1568, 2), z(7237, 3)),
                                 z(32, 4), z(1568, 5), z(14421, 6)).hex()
                 ok = got == x["ss"]
+            elif x["mode"] == "data":
+                ms = bytes.fromhex([y for y in v["vectors"] if y["id"] == x["ms_from"]][0]["ms"])
+                casc = tuple(x["cascade"])
+                c = P.cascade_crypt(casc, P.data_keys(ms, casc), x["unit"], DATA_PLAIN)
+                ok = (hashlib.sha3_256(c).hexdigest() == x["ct_sha3_256"] and c[:64].hex() == x["ct_first64"]
+                      and P.cascade_crypt(casc, P.data_keys(ms, casc), x["unit"], c, encrypt=False) == DATA_PLAIN)
             elif x["mode"] == "keyfile":
                 f = open(os.path.join(d, x["file"]), "rb").read()
                 k = load_key(d, x["recipient"])

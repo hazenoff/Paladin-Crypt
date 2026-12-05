@@ -14,6 +14,11 @@ typedef struct { uint8_t opaque[512]; } pc_aes_ctx;
 void pc_aes256_setkey(pc_aes_ctx *c, const uint8_t key[32]);
 void pc_aes256_block(const pc_aes_ctx *c, const uint8_t in[16], uint8_t out[16]);
 
+/* data-cascade block ciphers (0x40 AES, 0x41 Twofish, 0x42 Serpent): provided by pc_vcglue.c (VeraCrypt Crypto/) */
+size_t pc_vc_ks_size(uint8_t lid);
+int    pc_vc_cipher_init(uint8_t lid, const uint8_t key[32], void *ks);
+void   pc_vc_cipher_blocks(uint8_t lid, void *ks, uint8_t *buf, size_t nblocks, int encrypt);
+
 /* Argon2id: provided by pc_vcglue.c (VeraCrypt Crypto/Argon2). Returns 0 on success. */
 int pc_argon2id(uint8_t out[64], const uint8_t *pwd, size_t pwdlen, const uint8_t *salt, size_t saltlen,
                 uint32_t t_cost, uint32_t m_cost_kib);

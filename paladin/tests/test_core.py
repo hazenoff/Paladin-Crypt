@@ -212,7 +212,8 @@ class L4(unittest.TestCase):
     def test_c_vector_constants_match_vectors_json(self):
         v = {x["id"]: x for x in json.load(open(os.path.join(VEC, "vectors.json")))["vectors"]}
         src = open(os.path.join(HERE, "c", "test_vectors.c")).read()
-        for h in [v["V6"]["ct_sha3_256"], v["V7"]["ct_sha3_256"], v["V8"]["sha3_256"], v["V9"]["sha3_256"]] + \
+        for h in [v["V6"]["ct_sha3_256"], v["V7"]["ct_sha3_256"], v["V8"]["sha3_256"], v["V9"]["sha3_256"],
+                  v["V10"]["ct_sha3_256"], v["V11"]["ct_sha3_256"]] + \
                 [k["ct"] for k in v["V6"]["threefish_kat"]]:
             self.assertIn('"%s"' % h, src)
 
@@ -277,6 +278,48 @@ class KeyFiles(unittest.TestCase):
             L.pc_t_rng_urandom()
         self.assertEqual(f8, open(os.path.join(VEC, v["V8"]["file"]), "rb").read())
         self.assertEqual(c_kf_write(2, pub_from(k["pk"]))[1], open(os.path.join(VEC, v["V9"]["file"]), "rb").read())
+
+
+def c_data(casc, ms, unit, data, enc=True):
+    ctx = C.c_void_p()
+    r = L.pc_data_ctx_new(C.byref(ctx), bytes(casc), ms)
+    if r:
+        return r, None
+    try:
+        b = C.create_string_buffer(data, len(data))
+        fn = L.pc_data_encrypt if enc else L.pc_data_decrypt
+        r = fn(ctx, C.c_uint64(unit), b, C.c_size_t(len(data)))
+        return r, b.raw[:len(data)]
+    finally:
+        L.pc_data_ctx_free(ctx)
+
+
+class DataCascade(unittest.TestCase):
+    def test_veracrypt_sector_known_answers_in_c(self):
+        import zlib
+        for name, (ids, crcs) in TR.VC_SECTOR_CRC.items():
+            for case, want in enumerate(crcs):
+                b = C.create_string_buffer(TR.VC_PLAIN * 4, 2048)
+                for i, lid in enumerate(ids):
+                    r = L.pc_xts_crypt(C.c_uint8(lid), TR.VC_KEY1[32 * i:32 * i + 32], TR.VC_KEY2[32 * i:32 * i + 32],
+                                       C.c_uint64(0xFFFFFFFFFF - case), b, C.c_size_t(2048), 1)
+                    self.assertEqual(r, 0)
+                self.assertEqual(zlib.crc32(b.raw[:2048]), want, (name, case))
+
+    def test_cascades_vs_reference(self):
+        for casc in ((0x40, 0x41, 0x42, 0), (0x40, 0x41, 0x42, 0x43), (0x42, 0, 0, 0x44), (0, 0x41, 0, 0), (0x40, 0x40, 0, 0)):
+            ms, d = os.urandom(64), os.urandom(1536)
+            for unit in (0, 256, (1 << 64) - 3):
+                r, e = c_data(casc, ms, unit, d)
+                self.assertEqual((r, e), (0, P.cascade_crypt(casc, P.data_keys(ms, casc), unit, d)), (casc, unit))
+                self.assertEqual(c_data(casc, ms, unit, e, enc=False), (0, d))
+
+    def test_bad_cascades_and_input(self):
+        ms = bytes(64)
+        for bad, err in (((0x43, 0, 0, 0), -5), ((0, 0, 0, 0x43), -3), ((0x40, 0, 0, 0x40), -5), ((0x45, 0, 0, 0), -5), ((0, 0, 0, 0), -3)):
+            self.assertEqual(c_data(bad, ms, 0, bytes(512))[0], err, bad)
+        self.assertEqual(c_data((0x40, 0, 0, 0), ms, 0, bytes(100))[0], -1)
+        self.assertEqual(c_data((0x40, 0, 0, 0), ms, (1 << 64) - 1, bytes(1024))[0], -1)
 
 
 class Golden(unittest.TestCase):

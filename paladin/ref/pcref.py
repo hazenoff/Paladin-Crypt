@@ -128,6 +128,53 @@ def data_keys(ms, cascade):
     return out
 
 
+# ---------------------------------------------------------------- XTS data layers (ids 0x40-0x42), spec 4a
+# IEEE 1619 XTS over 512-byte data units, exactly as VeraCrypt Common/Xts.c: tweak = E_K2(LE64(unit) || 0^8),
+# multiplied by alpha per 16-byte block. Data key of an XTS layer (64 bytes) = K1[32] || K2[32].
+# Block ciphers come from libraries independent of VeraCrypt (ciphers.py).
+def _gf_double(t):
+    v = int.from_bytes(t, "little") << 1
+    if v >> 128:
+        v = (v & ((1 << 128) - 1)) ^ 0x87
+    return v.to_bytes(16, "little")
+
+
+def xts_crypt(lid, key, unit, data, encrypt=True):
+    import ciphers
+    if len(data) % DATA_UNIT or len(key) != 64:
+        raise PcError("XTS: whole 512-byte units and a 64-byte key")
+    c1, c2 = ciphers.BY_ID[lid](key[:32]), ciphers.BY_ID[lid](key[32:])
+    out = bytearray()
+    for n in range(len(data) // DATA_UNIT):
+        t = c2.encrypt(struct.pack("<Q", (unit + n) & ((1 << 64) - 1)) + bytes(8))
+        ts = []
+        for _ in range(DATA_UNIT // 16):
+            ts.append(t)
+            t = _gf_double(t)
+        tt = b"".join(ts)
+        chunk = data[n * DATA_UNIT:(n + 1) * DATA_UNIT]
+        x = (c1.encrypt if encrypt else c1.decrypt)(xor(chunk, tt))
+        out += xor(x, tt)
+    return bytes(out)
+
+
+def cascade_crypt(cascade, keys, unit, data, encrypt=True):
+    """Whole data cascade. cascade = (L1, L2, L3, L4) ids (0 = unused), keys = data_keys(ms, cascade).
+    Write: innermost first (L4, L3, L2, L1); read: the reverse (spec 4b)."""
+    if len(cascade) != 4 or any(c not in (0, 0x40, 0x41, 0x42) for c in cascade[:3]) or cascade[3] not in (0, 0x43, 0x44):
+        raise PcError("unknown cascade layer id")
+    if not any(cascade[:3]):
+        raise PcError("the data cascade needs at least one XTS layer")
+    layers = list(keys)                         # [(lid, key)] in L1..L4 order, unused layers already dropped
+    order = reversed(layers) if encrypt else layers
+    for lid, k in order:
+        if lid in (0x40, 0x41, 0x42):
+            data = xts_crypt(lid, k, unit, data, encrypt)
+        else:
+            data = l4_crypt(lid, k, unit, data, encrypt)
+    return data
+
+
 # ---------------------------------------------------------------- L4 data layers (ids 0x43, 0x44)
 # Threefish-1024 per Skein 1.3 (Ferguson et al., 1 Oct 2010) sections 3.3.1-3.3.2 with C240; verified against
 # pyskein (Skein reference code) in tests. Data unit = 512 bytes, numbered like VeraCrypt XTS data units

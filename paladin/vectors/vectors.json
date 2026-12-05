@@ -137,6 +137,38 @@
    "file": "v9-recipient1-public.pqk",
    "recipient": "recipient1.json",
    "sha3_256": "756695e7467c750a86924fb621408e6d3a031f914fb3318643189d630e9e376e"
+  },
+  {
+   "id": "V10",
+   "mode": "data",
+   "deterministic": true,
+   "ms_from": "V1",
+   "cascade": [
+    64,
+    65,
+    66,
+    0
+   ],
+   "unit": 256,
+   "plaintext": "bytes((i*13+5)&0xff for i in range(2048))",
+   "ct_first64": "a9fe1234e154c9c045efdb298e7cef7f6fad761bd38ace3a3efb9e9eb25468a796565370a2b96a87d07dd52d1fd547305e6803253e68e3440199f568e6bae080",
+   "ct_sha3_256": "9e92ab80fe96b4ccc37cb5803349289c993d9e1f9415266208b1a60c7fd81fc5"
+  },
+  {
+   "id": "V11",
+   "mode": "data",
+   "deterministic": true,
+   "ms_from": "V1",
+   "cascade": [
+    64,
+    65,
+    66,
+    67
+   ],
+   "unit": 256,
+   "plaintext": "bytes((i*13+5)&0xff for i in range(2048))",
+   "ct_first64": "efdac5631d812cf4097ce3965d66aa7be44c3e3b8e8a05202f240267425f06738ee8367380897654a43f43a659d8a7b6bfd913f77483db3aa828d2eead721c82",
+   "ct_sha3_256": "4753a26404698920ae7501fdb0d6c4d6f56c51a25a8c0f4ca4501a30da711747"
   }
  ]
 }

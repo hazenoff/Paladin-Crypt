@@ -120,6 +120,16 @@ int pc_l4_decrypt(uint8_t lid, const uint8_t *key, size_t keylen, uint64_t unit,
 void pc_threefish1024_encrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
 void pc_threefish1024_decrypt(const uint8_t key[128], const uint8_t tweak[16], const uint8_t in[128], uint8_t out[128]);
 
+/* Data cascade (spec 4a/4b): XTS layers 0x40 AES / 0x41 Twofish / 0x42 Serpent in L1..L3 (0 = unused, at least
+ * one), L4 0x43/0x44/0. Keys come from MS (pc_data_keys) and stay inside the context. Whole 512-byte units,
+ * `unit` = absolute byte offset / 512. Write: L4, L3, L2, L1; read: reverse. */
+typedef struct pc_data_ctx pc_data_ctx;
+int  pc_data_ctx_new(pc_data_ctx **out, const uint8_t cascade[4], const uint8_t ms[PC_MS]);
+int  pc_data_encrypt(pc_data_ctx *c, uint64_t unit, uint8_t *buf, size_t len);
+int  pc_data_decrypt(pc_data_ctx *c, uint64_t unit, uint8_t *buf, size_t len);
+void pc_data_ctx_free(pc_data_ctx *c);
+int  pc_xts_crypt(uint8_t lid, const uint8_t key1[32], const uint8_t key2[32], uint64_t unit, uint8_t *buf, size_t len, int enc);
+
 /* PQK1 key files (spec 5.4). key/keysize: pc_privkey (1), pc_pubkey (2), pc_sigkey (3), pc_sigpub (4).
  * Private files need a non-empty password; Argon2id cost (t, m KiB) is stored in the file and bounded.
  * write returns the file size (pc_keyfile_size) or <0; read returns PC_OK and sets *kind_out (also on

@@ -15,7 +15,8 @@ SLH     := third_party/slhdsa-c/slh_dsa.c third_party/slhdsa-c/slh_shake.c third
 VCSRC   := $(VC)/Crypto/Aescrypt.c $(VC)/Crypto/Aeskey.c $(VC)/Crypto/Aestab.c $(VC)/Crypto/cpu.c \
            $(VC)/Crypto/Argon2/src/argon2.c $(VC)/Crypto/Argon2/src/core.c $(VC)/Crypto/Argon2/src/ref.c \
            $(VC)/Crypto/Argon2/src/opt_sse2.c $(VC)/Crypto/Argon2/src/selftest.c \
-           $(VC)/Crypto/Argon2/src/blake2/blake2b.c $(VC)/Crypto/Sha2Intel.c
+           $(VC)/Crypto/Argon2/src/blake2/blake2b.c $(VC)/Crypto/Sha2Intel.c \
+           $(VC)/Crypto/Twofish.c $(VC)/Crypto/SerpentFast.c
 VCAVX2  := $(VC)/Crypto/Argon2/src/opt_avx2.c
 
 OBJS := $(CORE:%.c=$(OUT)/core/%.o) $(HQC:third_party/hqc5/%.c=$(OUT)/hqc/%.o) $(OUT)/mlkem.o $(OUT)/mldsa.o $(SLH:third_party/slhdsa-c/%.c=$(OUT)/slh/%.o) \
@@ -46,6 +47,10 @@ $(OUT)/vc/%.o: $(VC)/%.c
 
 $(OUT)/vc/argon2_avx2.o: $(VCAVX2)
 	@mkdir -p $(dir $@); $(CC) $(CFLAGS) -mavx2 -c $< -o $@
+
+# Twofish/Serpent: portable C paths here (TwofishInstance layout must match in pc_vcglue.c); the Windows solution
+# build links Crypto.lib with its asm/SIMD paths instead (both checked against the same known answers).
+$(OUT)/vc/Crypto/Twofish.o $(OUT)/vc/Crypto/SerpentFast.o $(OUT)/core/pc_vcglue.o: CFLAGS += -DCRYPTOPP_DISABLE_X86ASM
 
 clean:
 	rm -rf $(OUT)

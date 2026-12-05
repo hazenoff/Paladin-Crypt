@@ -36,7 +36,7 @@ static void hex(char *o, const uint8_t *b, size_t n) { size_t i; for (i = 0; i <
 int main(int argc, char **argv)
 {
 	pc_meta m = { 0, 512, 8u << 20, 131072, (8u << 20) - 262144, { 0x40, 0x41, 0x42, 0 } }, got;
-	uint8_t ms[64], region[PC_REGION], h[64];
+	uint8_t ms[64], ms_v1[64], region[PC_REGION], h[64];
 	char hx[200];
 	uint8_t *v1, *v3, *v4;
 	pc_privkey *k;
@@ -56,6 +56,7 @@ int main(int argc, char **argv)
 
 	r = pc_open_region(v1, (const uint8_t *)"Paladin Crypt V1", 16, NULL, 3, 65536, NULL, &got, ms);
 	hex(hx, ms, 64); CHECK(r == 0 && !strcmp(hx, argv[2]), "V1 open");
+	memcpy(ms_v1, ms, 64);
 #ifdef PC_X64_DISPATCH
 	{	/* same vector through the other Argon2 fill path (SSE2) so both dispatch targets are proven */
 		int avx2 = g_hasAVX2;
@@ -149,6 +150,53 @@ int main(int argc, char **argv)
 		pc_sha3_256(hh, f9, (size_t)n9); hex(hx3, hh, 32);
 		CHECK(r == 0 && kind == PC_KF_RECIPIENT_PUB && !memcmp(rp, &k->pk, sizeof(*rp)) && !strcmp(hx3, v9_sha3), "V9 public key file");
 		free(f8); free(f9); free(w); free(rk); free(rp);
+	}
+	{	/* data cascade: VeraCrypt Tests.c TestSectorBufEncryption CRCs (single-layer XTS, VeraCrypt array order) and
+		   V10/V11 (whole cascade from V1's MS, values from vectors.json) */
+		static const uint8_t key1[96] = {
+			0x27,0x18,0x28,0x18,0x28,0x45,0x90,0x45,0x23,0x53,0x60,0x28,0x74,0x71,0x35,0x26,0x62,0x49,0x77,0x57,0x24,0x70,0x93,0x69,0x99,0x59,0x57,0x49,0x66,0x96,0x76,0x27,
+			0x31,0x41,0x59,0x26,0x53,0x58,0x97,0x93,0x23,0x84,0x62,0x64,0x33,0x83,0x27,0x95,0x02,0x88,0x41,0x97,0x16,0x93,0x99,0x37,0x51,0x05,0x82,0x09,0x74,0x94,0x45,0x92,
+			0x00,0x00,0x00,0xff,0xff,0xff,0xff,0xff,0x00,0x00,0x00,0x00,0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0x0a,0x0b,0x0c,0x0d,0x0e,0x0f,0x10,0x11,0x12,0x13 };
+		static const struct { const char *name; uint8_t ids[3]; uint32_t crc[4]; } kat[] = {
+			{ "AES", { 0x40 }, { 0x888f2990, 0xea28ea34, 0xe058f5a2, 0x10473dc9 } },
+			{ "Serpent", { 0x42 }, { 0x7edfecb3, 0x357baaaa, 0xc7b9fca5, 0xb5263e0c } },
+			{ "Twofish", { 0x41 }, { 0x91525124, 0x2895cc47, 0x6bee346d, 0xb1c45759 } },
+			{ "AES-Twofish-Serpent", { 0x42, 0x41, 0x40 }, { 0xa2d7d82a, 0xdbf76412, 0xdf0ea03e, 0xdadedff7 } },
+			{ "Serpent-Twofish-AES", { 0x40, 0x41, 0x42 }, { 0xe536daf8, 0x3ae89e7f, 0x2cc1301a, 0xcac7bdc7 } } };
+		static const char *dsha[2] = { "9e92ab80fe96b4ccc37cb5803349289c993d9e1f9415266208b1a60c7fd81fc5", "4753a26404698920ae7501fdb0d6c4d6f56c51a25a8c0f4ca4501a30da711747" };
+		static const uint8_t dcasc[2][4] = { { 0x40, 0x41, 0x42, 0 }, { 0x40, 0x41, 0x42, 0x43 } };
+		uint8_t key2[96], *db = malloc(2048), hh[32];
+		char nm[96], hx4[80];
+		unsigned kk, c, i, l, ok;
+		uint32_t crc;
+		pc_data_ctx *ctx;
+		for (i = 0; i < 96; i++) key2[i] = (uint8_t)i;
+		memcpy(key2, key1 + 32, 32);                           /* IEEE 1619 vector 14 key2 over the first 32 bytes */
+		for (kk = 0; kk < sizeof(kat) / sizeof(kat[0]); kk++) {
+			ok = 1;
+			for (c = 0; c < 4; c++) {
+				for (i = 0; i < 2048; i++) db[i] = (uint8_t)i;
+				for (l = 0; l < 3 && kat[kk].ids[l]; l++)
+					ok &= pc_xts_crypt(kat[kk].ids[l], key1 + 32 * l, key2 + 32 * l, 0xFFFFFFFFFFull - c, db, 2048, 1) == 0;
+				crc = 0xFFFFFFFFu;
+				for (i = 0; i < 2048; i++) { unsigned b; crc ^= db[i]; for (b = 0; b < 8; b++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1))); }
+				ok &= (crc ^ 0xFFFFFFFFu) == kat[kk].crc[c];
+			}
+			snprintf(nm, sizeof(nm), "VeraCrypt sector KAT %s", kat[kk].name);
+			CHECK(ok, nm);
+		}
+		for (c = 0; c < 2; c++) {
+			for (i = 0; i < 2048; i++) db[i] = (uint8_t)(i * 13 + 5);
+			r = pc_data_ctx_new(&ctx, dcasc[c], ms_v1);
+			if (!r) r = pc_data_encrypt(ctx, 256, db, 2048);
+			pc_sha3_256(hh, db, 2048); hex(hx4, hh, 32);
+			ok = r == 0 && !strcmp(hx4, dsha[c]);
+			if (!r) r = pc_data_decrypt(ctx, 256, db, 2048);
+			for (i = 0; i < 2048 && db[i] == (uint8_t)(i * 13 + 5); i++) ;
+			if (ctx) pc_data_ctx_free(ctx);
+			CHECK(ok && r == 0 && i == 2048, c ? "V11 data cascade + Threefish L4" : "V10 data cascade (AES-Twofish-Serpent)");
+		}
+		free(db);
 	}
 	free(v1); free(v3); free(v4); free(k);
 	printf("%s: %d failure(s)\n", failures ? "FAILED" : "OK", failures);

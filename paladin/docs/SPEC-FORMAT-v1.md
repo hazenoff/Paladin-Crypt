@@ -1,4 +1,4 @@
-# Paladin Crypt Container Format -- spec v1 DRAFT 0.5 (2026-12-05)
+# Paladin Crypt Container Format -- spec v1 DRAFT 0.6 (2026-12-05)
 
 Product: Paladin Crypt (repo github.com/hazenoff/Paladin-Crypt). Windows only. "PQV1" stays as the on-disk magic.
 (The VeraCrypt name and look-alikes are barred: FV-VC-0002.)
@@ -97,6 +97,19 @@ off  size  field
 Data keys depend on MS only, so password change / header rewrite never touches data:
 `K_i = HKDF-SHA3-512(ikm=MS, salt="", info="PQV1 data" || i || id_i, L)`, L = 64 (XTS ciphers),
 144 (Threefish-1024 key 128 + tweak base 16), 32 (XChaCha20). Default cascade: AES, Twofish, Serpent (XTS), L4 off.
+
+## 4a. XTS data layers (0x40 AES-256, 0x41 Twofish-256, 0x42 Serpent-256) -- normative since 0.2.6
+Byte-identical to VeraCrypt's data-area encryption (Common/Xts.c, IEEE 1619 XTS) for each cipher:
+```
+unit u = absolute byte offset in the volume / 512;  data key of the layer (64 bytes) = K1[32] || K2[32]
+T_0 = E_K2(LE64(u) || 0^8);  block j (0..31): C_j = E_K1(P_j XOR T_j) XOR T_j;  T_{j+1} = T_j * alpha in GF(2^128)
+```
+L1..L3 hold 0x40/0x41/0x42 or 0 (at least one XTS layer); L4 holds 0x43/0x44/0. Anything else is refused.
+The default cascade (L1 AES, L2 Twofish, L3 Serpent) encrypts like VeraCrypt "AES-Twofish-Serpent" with its own keys.
+Tested: the reference (AES = OpenSSL, Twofish = Ferguson's reference code, Serpent = Gladman-derived pure Python)
+and the C core (VeraCrypt Crypto/ ciphers) both reproduce VeraCrypt's self-test known answers
+(Common/Tests.c TestSectorBufEncryption CRCs for AES, Serpent, Twofish and the cascades, FV-VC-0025);
+vectors V10 (default cascade) and V11 (default + Threefish L4) from V1's MS.
 
 ## 4b. L4 data layers (0x43, 0x44) -- normative since 0.2.5
 Data unit = 512 bytes, numbered like VeraCrypt XTS data units: u = absolute byte offset in the volume / 512.

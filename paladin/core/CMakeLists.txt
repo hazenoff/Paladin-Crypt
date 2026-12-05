@@ -11,7 +11,11 @@ set(VC_SRC
   ${VC}/Crypto/Aescrypt.c ${VC}/Crypto/Aeskey.c ${VC}/Crypto/Aestab.c
   ${VC}/Crypto/Argon2/src/argon2.c ${VC}/Crypto/Argon2/src/core.c ${VC}/Crypto/Argon2/src/ref.c
   ${VC}/Crypto/Argon2/src/opt_sse2.c ${VC}/Crypto/Argon2/src/opt_avx2.c ${VC}/Crypto/Argon2/src/selftest.c
-  ${VC}/Crypto/Argon2/src/blake2/blake2b.c)
+  ${VC}/Crypto/Argon2/src/blake2/blake2b.c
+  ${VC}/Crypto/Twofish.c ${VC}/Crypto/SerpentFast.c)
+# Twofish/Serpent portable C paths in this build (TwofishInstance layout must match pc_vcglue.c); the solution build
+# (src/PaladinCore) links Crypto.lib with VeraCrypt's asm/SIMD paths instead. Both pass the same known answers.
+set_source_files_properties(${VC}/Crypto/Twofish.c ${VC}/Crypto/SerpentFast.c pc_vcglue.c PROPERTIES COMPILE_DEFINITIONS CRYPTOPP_DISABLE_X86ASM)
 
 if(MINGW)
   list(APPEND VC_SRC ${CMAKE_CURRENT_SOURCE_DIR}/mingw_cpu_stub.c)

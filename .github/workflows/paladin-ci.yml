@@ -33,7 +33,7 @@ jobs:
       - name: Python deps (venv; `python -I` ignores user site-packages)
         run: |
           python3 -m venv /tmp/venv
-          /tmp/venv/bin/pip install pycryptodome argon2-cffi cryptography pyskein
+          /tmp/venv/bin/pip install pycryptodome argon2-cffi cryptography pyskein twofish==0.3.0 pyserpent==1.2.0
           echo "/tmp/venv/bin" >> "$GITHUB_PATH"
       - name: Reference tests + golden vectors
         env: { PC_LIBOQS: /tmp/oqs/lib/liboqs.so }
