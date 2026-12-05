@@ -42,7 +42,7 @@
     .\Test-PaladinCrypt.ps1 -BinDir C:\pc-vmtest -ConfirmVM
 
 .NOTES
-    Version 0.2.8 (Paladin Crypt r0008, Bastion). ASCII + CRLF; sign with Paladin-Sign before use (AllSigned).
+    Version 0.2.8.1 (Paladin Crypt r0008, Bastion). ASCII + CRLF; sign with Paladin-Sign before use (AllSigned).
 #>
 [CmdletBinding()]
 param(
@@ -57,7 +57,7 @@ param(
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
-$ScriptVersion = '0.2.8'
+$ScriptVersion = '0.2.8.1'
 
 $DriveLetter = $DriveLetter.ToUpperInvariant()
 $script:Results = New-Object System.Collections.Generic.List[object]
@@ -75,7 +75,7 @@ $Cascades = @('40', '42', '41', '40,41', '40,41,42', '42,40', '42,41,40', '41,42
 $L4s      = @('none', 'threefish', 'xchacha')
 
 # ------------------------------------------------------------------ helpers
-function Write-Log {
+function Write-PcLog {
     param([string]$Message)
     $line = '{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
     Write-Host $line
@@ -108,7 +108,10 @@ function Invoke-Native {
     $out = $p.StandardOutput.ReadToEndAsync()
     $err = $p.StandardError.ReadToEndAsync()
     $timedOut = -not $p.WaitForExit($TimeoutSec * 1000)
-    if ($timedOut) { try { $p.Kill() } catch { } ; $p.WaitForExit() }
+    if ($timedOut) {
+        try { $p.Kill() } catch { Write-Verbose ('kill after timeout: ' + $_.Exception.Message) }
+        $p.WaitForExit()
+    }
     $p.WaitForExit()
     return [pscustomobject]@{ ExitCode = $p.ExitCode; StdOut = $out.Result; StdErr = $err.Result; TimedOut = $timedOut }
 }
@@ -144,7 +147,7 @@ function Assert-That {
 function Add-Result {
     param([string]$Id, [string]$Name, [string]$Status, [string]$Detail)
     $script:Results.Add([pscustomobject]@{ Id = $Id; Status = $Status; Name = $Name; Detail = $Detail })
-    Write-Log ('[{0}] {1} {2} {3}' -f $Status, $Id, $Name, $Detail)
+    Write-PcLog ('[{0}] {1} {2} {3}' -f $Status, $Id, $Name, $Detail)
 }
 
 function Invoke-Case {
@@ -156,7 +159,7 @@ function Invoke-Case {
         Add-Result $Id $Name 'PASS' ('{0} ({1:N1}s)' -f ([string]($detail -join ' ')), $sw.Elapsed.TotalSeconds)
     } catch {
         Add-Result $Id $Name 'FAIL' $_.Exception.Message
-        if ($script:Mounted) { try { Dismount-Pc } catch { Write-Log "cleanup dismount failed: $($_.Exception.Message)" } }
+        if ($script:Mounted) { try { Dismount-Pc } catch { Write-PcLog "cleanup dismount failed: $($_.Exception.Message)" } }
     }
 }
 
@@ -239,7 +242,7 @@ function Assert-MountRefused {
     return "refused (exit $code)"
 }
 
-function Test-KernelBothWays {
+function Test-KernelRoundTrip {
     # kernel write -> core verify; core write -> kernel verify. Sizes in bytes (multiples of 4096).
     param([string]$File, [string]$Password, [int]$Seed, [long]$Length = 1MB)
     $dev = '\\.\' + $DriveLetter + ':'
@@ -255,7 +258,7 @@ function Test-KernelBothWays {
 }
 
 # ------------------------------------------------------------------ offline cases (pqvtool)
-function Invoke-OfflineCases {
+function Invoke-OfflineSuite {
     Invoke-Case 'O01' 'pqvtool version' {
         $r = Invoke-Native -Path $script:PqvExe -ArgList @('--version')
         Assert-That ($r.ExitCode -eq 0 -and $r.StdOut -match 'pqvtool \d') "version: $($r.StdOut) $($r.StdErr)"
@@ -344,14 +347,14 @@ function Invoke-OfflineCases {
 }
 
 # ------------------------------------------------------------------ live cases (driver)
-function Invoke-LiveCases {
+function Invoke-LiveSuite {
     Invoke-Case 'L01' 'mount + dismount (mode P, AES, encrypted fill)' {
         $f = New-Container 'l-main.pqv' @('--size', '64M', '--password', $PwOuter, '--pim', $Pim)
         Assert-Mount -File $f -Password $PwOuter
         Dismount-Pc
     }
     Invoke-Case 'L02' 'kernel encrypt/decrypt == core (AES)' {
-        Test-KernelBothWays -File (Join-Path $WorkDir 'l-main.pqv') -Password $PwOuter -Seed 100 -Length 4MB
+        Test-KernelRoundTrip -File (Join-Path $WorkDir 'l-main.pqv') -Password $PwOuter -Seed 100 -Length 4MB
     }
     Invoke-Case 'L03' 'NTFS format, file hash survives remount' {
         $f = Join-Path $WorkDir 'l-main.pqv'
@@ -384,9 +387,9 @@ function Invoke-LiveCases {
     Invoke-Case 'L06' 'hidden volume via driver (Serpent-AES + Threefish)' {
         $f = New-Container 'l-hidden.pqv' @('--size', '32M', '--password', $PwOuter, '--pim', $Pim, '--hidden-size', '8M',
             '--hidden-password', $PwHidden, '--hidden-pim', $Pim, '--cascade', '42,40', '--l4', 'threefish', '--fill', 'quick')
-        $d = Test-KernelBothWays -File $f -Password $PwHidden -Seed 200 -Length 1MB
+        $d = Test-KernelRoundTrip -File $f -Password $PwHidden -Seed 200 -Length 1MB
         Assert-That ($d -eq 'which=hidden') "opened $d"
-        $o = Test-KernelBothWays -File $f -Password $PwOuter -Seed 300 -Length 1MB
+        $o = Test-KernelRoundTrip -File $f -Password $PwOuter -Seed 300 -Length 1MB
         Assert-That ($o -eq 'which=outer') "opened $o"
         "$d / $o"
     }
@@ -412,7 +415,7 @@ function Invoke-LiveCases {
         $seed = 1000; $bad = @()
         foreach ($x in $combos) {
             $f = New-Container 'l-matrix.pqv' @('--size', '8M', '--password', $PwOuter, '--pim', $Pim, '--cascade', $x[0], '--l4', $x[1], '--fill', 'quick', '--force')
-            try { $null = Test-KernelBothWays -File $f -Password $PwOuter -Seed $seed -Length 1MB }
+            try { $null = Test-KernelRoundTrip -File $f -Password $PwOuter -Seed $seed -Length 1MB }
             catch { $bad += ('{0}/{1}: {2}' -f $x[0], $x[1], $_.Exception.Message); if ($script:Mounted) { Dismount-Pc } }
             $seed += 10
         }
@@ -447,7 +450,7 @@ try {
     if (-not (Test-Path -LiteralPath $WorkDir)) { $null = New-Item -ItemType Directory -Path $WorkDir }
     $WorkDir = (Resolve-Path -LiteralPath $WorkDir).ProviderPath
     $script:LogFile = Join-Path $WorkDir ('Test-PaladinCrypt-{0}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
-    Write-Log "Test-PaladinCrypt $ScriptVersion  BinDir=$BinDir  WorkDir=$WorkDir  Drive=${DriveLetter}:  OfflineOnly=$OfflineOnly"
+    Write-PcLog "Test-PaladinCrypt $ScriptVersion  BinDir=$BinDir  WorkDir=$WorkDir  Drive=${DriveLetter}:  OfflineOnly=$OfflineOnly"
 
     $BinDir = (Resolve-Path -LiteralPath $BinDir).ProviderPath
     $script:PqvExe = Join-Path $BinDir 'pqvtool.exe'
@@ -467,26 +470,26 @@ try {
         if (-not (Test-Path -LiteralPath $sys)) { throw "paladincrypt-x64.sys must be next to the Mount app (portable driver load)" }
         $sig = Get-AuthenticodeSignature -LiteralPath $sys
         if ($null -eq $sig.SignerCertificate) { throw 'paladincrypt-x64.sys is not signed: 64-bit Windows loads only signed (test-signed with TESTSIGNING) drivers' }
-        Write-Log ("driver signer: {0} (status {1})" -f $sig.SignerCertificate.Subject, $sig.Status)
+        Write-PcLog ("driver signer: {0} (status {1})" -f $sig.SignerCertificate.Subject, $sig.Status)
         $opts = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name SystemStartOptions -ErrorAction SilentlyContinue)
         if ($null -eq $opts -or $opts.SystemStartOptions -notmatch 'TESTSIGNING') {
-            Write-Log 'WARNING: TESTSIGNING not seen in SystemStartOptions; a test-signed driver will not load (bcdedit /set testsigning on, Secure Boot off, reboot)'
+            Write-PcLog 'WARNING: TESTSIGNING not seen in SystemStartOptions; a test-signed driver will not load (bcdedit /set testsigning on, Secure Boot off, reboot)'
         }
         if (Test-DrivePresent) { throw "drive ${DriveLetter}: is in use; pick a free -DriveLetter" }
         if ($WorkDir.StartsWith($DriveLetter + ':', [System.StringComparison]::OrdinalIgnoreCase)) { throw 'WorkDir may not be on the test drive' }
     }
 
-    Invoke-OfflineCases
-    if (-not $OfflineOnly) { Invoke-LiveCases }
+    Invoke-OfflineSuite
+    if (-not $OfflineOnly) { Invoke-LiveSuite }
 
     $fails = @($script:Results | Where-Object { $_.Status -ne 'PASS' }).Count
     $exit = [Math]::Min($fails, 99)
 } catch {
-    Write-Log ('ABORT: {0}' -f $_.Exception.Message)
+    Write-PcLog ('ABORT: {0}' -f $_.Exception.Message)
     Add-Result 'X00' 'setup' 'FAIL' $_.Exception.Message
     $exit = 99
 } finally {
-    if ($script:Mounted) { try { Dismount-Pc } catch { Write-Log "final dismount failed: $($_.Exception.Message)" } }
+    if ($script:Mounted) { try { Dismount-Pc } catch { Write-PcLog "final dismount failed: $($_.Exception.Message)" } }
     $table = $script:Results | Format-Table -AutoSize Id, Status, Name, Detail | Out-String -Width 220
     Write-Host $table
     if ($script:LogFile) {
