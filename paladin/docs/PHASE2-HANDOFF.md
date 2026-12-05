@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.5 Bastion)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.6 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -113,14 +113,31 @@ checked on screen (owed: Windows VM visual check in 2.8).
   byte-exact by both, V9 public file. test_vectors.c 26/26 on Linux ASan/UBSan, MSVC CMake and the
   solution build (PaladinCoreTest).
 
-## 2.5b container creation -- BLOCKED on 2.7
-Creating a container means encrypting the data area with the data cascade (VeraCrypt XTS AES/Twofish/Serpent
-+ L4). The XTS cascade has no reference/vectors yet (step 2.7), so 2.7 comes first; then 2.5b = C
-pc_create_container (layout, header + hidden-region fill + backups, encrypted data fill, quick-format option)
-with create/open round trip, and the Format wizard UI on top (needs the Windows VM of 2.8 to verify).
+## 2.7 data-area XTS cascade -- DONE (0.2.6, 2026-12-05), commit 86cb6c7, CI run 47568946983 (all green)
+- Spec 4a. Reference XTS with ciphers independent of VeraCrypt (paladin/ref/ciphers.py: AES OpenSSL, Twofish =
+  Ferguson reference C via PyPI twofish 0.3.0, Serpent = pyserpent 1.2.0, pinned in CI) reproduces ALL of
+  VeraCrypt's own Tests.c TestSectorBufEncryption CRCs (8 EAs x 4 cases, FV-VC-0025): the reference is
+  byte-identical to VeraCrypt's data-area encryption.
+- C: pc_vcglue.c binds VeraCrypt Crypto/ AES/Twofish/Serpent; XTS + pc_data_ctx in pc_layers.c. Linux/CMake use
+  the portable cipher C paths; the solution build links Crypto.lib (Twofish x64 asm, Serpent SIMD). All three
+  pass the same known answers on CI. Vectors V10/V11.
 
-Next: 2.7 (data-area XTS cascade: reference via an independent Twofish/Serpent oracle + vectors, C via
-VeraCrypt Common/Xts.c + Crypto.lib), then 2.5b.
+## 2.5b container creation -- DONE in the C core (0.2.6), commit 031f058, CI run 47569968028 (all green)
+- Spec 3a. pc_create_container / pc_open_container (callbacks for I/O): headers + backups, random hidden
+  regions, full (encrypted zeros) / random / quick fill, hidden volume, modes P, P+K, K, progress + cancel.
+- Header rules: cascade positions per 4a; L4 flag derived on write, mismatch refused (ref + C).
+- Gate "create/open round trip": PASS in C, C -> reference, reference -> C; data areas decrypt to zeros.
+- test_vectors.c 36/36 on Linux ASan/UBSan, MSVC CMake and the solution build.
+
+## Still open in 2.5 (Windows UI, needs the 2.8 VM to verify)
+- 2.5c Format wizard: PQV1 option (mode P / P+K / K, recipients from PQK1 files, signer, L4 choice, PIM),
+  calling pc_create_container with Windows file/device callbacks; filesystem inside the volume (VeraCrypt
+  writes FAT directly with encrypted sectors -- reuse with pc_data_ctx; NTFS/exFAT need the mount of 2.6).
+- Key generation UI (PQK1 files).
+
+Next: 2.6 (mount: user-mode header open -> driver gets data keys via a new IOCTL; driver cascade =
+VeraCrypt XTS EA "AES-Twofish-Serpent" with Paladin keys + optional L4 in the driver) together with 2.5c,
+then the 2.8 Windows VM test script.
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
@@ -130,9 +147,9 @@ VeraCrypt Common/Xts.c + Crypto.lib), then 2.5b.
 | 2.2 | rebrand apply: product-string (UI + Translations); xml-schema with the language loader | UI shows Paladin Crypt |
 | 2.3 | DONE: src/PaladinCore (lib + console test) linked with the solution Crypto.lib | 15/15 PASS on Windows (CI) |
 | 2.4 | DONE: ML-DSA-87 + SLH-DSA signed headers; Threefish-1024 + XChaCha20 L4 layers, V6/V7 | reference parity |
-| 2.5 | 2.5a DONE: PQK1 key files (V8/V9). 2.5b: create PQV1 containers + wizard, after 2.7 | create/open round trip |
+| 2.5 | 2.5a key files DONE; 2.5b create/open in C core DONE; 2.5c wizard UI open | create/open round trip: PASS (core) |
 | 2.6 | Mount path per decision above (new IOCTL, driver cascade from supplied keys) | mount, read/write, hidden protection |
-| 2.7 | Data-area vectors: C XTS cascade vs reference (add XTS to pcref via VeraCrypt ciphers) | byte-exact |
+| 2.7 | DONE: reference XTS (independent ciphers) = VeraCrypt Tests.c CRCs = C (portable and Crypto.lib paths); V10/V11 | byte-exact: PASS |
 | 2.8 | Windows test script (test-first rule): create/mount/write/verify/dismount/tamper per mode, VM only | all PASS before any live machine |
 | 2.9 | Signing: EV cert + Partner Center for driver; Paladin-Sign for user-mode binaries | signed install on clean Win11 VM |
 
