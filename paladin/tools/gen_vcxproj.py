@@ -48,10 +48,6 @@ def core_sources():
     return out
 
 
-def configs(body_fn):
-    return "".join(body_fn(c) for c in ("Debug", "Release"))
-
-
 def project(kind, guid, name, sources, extra_items=""):
     exe = kind == "Application"
     cond = lambda c: "'$(Configuration)|$(Platform)'=='%s|x64'" % c

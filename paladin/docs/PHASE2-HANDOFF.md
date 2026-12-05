@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-04, updated for 0.2.3 Bastion)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.4 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -82,7 +82,25 @@ VeraCrypt's 1.27.x (version scheme in binaries = with 2.3); MSI build in CI not 
 UNVERIFIED-OWED, and the MSI needs the signed driver from 2.9); dialog control widths for the longer name not
 checked on screen (owed: Windows VM visual check in 2.8).
 
-Next: 2.3 (paladin/core into the user-mode projects + Win32 console vector test).
+## 2.3 PQ core in the solution -- DONE (0.2.4, 2026-12-05), commits 1ed8cb5 + 1aeba84, CI run 47559355846
+(all 3 jobs green)
+- src/PaladinCore/PaladinCore.vcxproj (static lib, x64) = paladin/core + third_party. VeraCrypt's AES, Argon2 and
+  cpu.c are NOT recompiled: they come from the solution's Crypto.lib (asm AES, Argon2 with CPU dispatch) -- the
+  objects the apps link. Compiler settings mirror Crypto.vcxproj (/MT, /guard:cf, Spectre, /GS).
+  There is no Common.vcxproj in VeraCrypt (each app compiles src/Common itself), so a separate lib replaces the
+  "add to Common.vcxproj" wording of the plan. The apps get a ProjectReference when they first call pc_* (2.5).
+- src/PaladinCore/PaladinCoreTest.vcxproj: test_vectors.c + PaladinCore + Crypto.lib. Run in CI after the
+  solution Release|x64 build: 15/15 PASS on the runner (avx2=1 aesni=1), incl. V1 byte-exact seal and V1 open on
+  BOTH Argon2 fill paths (AVX2 after DetectX86Features as the apps do, and SSE2 forced).
+- Both projects are generated from paladin/core/CMakeLists.txt by paladin/tools/gen_vcxproj.py (CI --check).
+- pc_mlkem_unit.c / pc_mldsa_unit.c carry the library config define (no quoted /D in MSBuild).
+- New compiler warnings: only in vendored code (HQC gf/gf2x/vector/reed_*: C4146 constant-time masks, C4244/C4267
+  narrowing, one C4334 on a 1<<8 array index; SLH-DSA C4244/C4267). None in pc_*.c or the test. Pre-existing
+  warning set unchanged. Not silenced (vendored code stays byte-identical to its source).
+- x64 only: ARM64 is not built or tested, so no ARM64 configuration is claimed; Win32 apps do not exist in
+  VeraCrypt 1.27 (Crypto.lib has no Win32 configuration).
+
+Next: 2.4 remainder (Threefish-1024 / XChaCha20 data layers + vectors) or 2.5 (format wizard: create PQV1 containers).
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
@@ -90,7 +108,7 @@ Next: 2.3 (paladin/core into the user-mode projects + Win32 console vector test)
 | 2.0 | Build stock fork on Windows (src/VeraCrypt.sln) + run VeraCrypt's own self-test | builds, self-test passes |
 | 2.1 | rebrand apply: device-name, driver-service, registry, binary-name, mutex-class (one per commit) | compiles, installs side by side with VeraCrypt |
 | 2.2 | rebrand apply: product-string (UI + Translations); xml-schema with the language loader | UI shows Paladin Crypt |
-| 2.3 | Add paladin/core to Common.vcxproj (user-mode projects only), port test_vectors.c to a Win32 console test | same 9/9 PASS on Windows |
+| 2.3 | DONE: src/PaladinCore (lib + console test) linked with the solution Crypto.lib | 15/15 PASS on Windows (CI) |
 | 2.4 | Vendor ML-DSA-87 + SLH-DSA; signed headers in C; Threefish-1024 layer + vectors | reference parity |
 | 2.5 | Format wizard: create PQV1 containers (P, P+K, K, hidden); key generation + key file format | create/open round trip |
 | 2.6 | Mount path per decision above (new IOCTL, driver cascade from supplied keys) | mount, read/write, hidden protection |
