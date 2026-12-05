@@ -1,4 +1,4 @@
-# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.7 Bastion)
+# Paladin Crypt -- phase 1 status and phase 2 handoff (2026-12-05, updated for 0.2.8 Bastion)
 
 ## Phase 1 delivered (container, Linux-verified)
 | Item | Where | Evidence |
@@ -150,8 +150,29 @@ keyfiles with PQV1 (the dialog password buffer already has VeraCrypt keyfiles mi
   writes FAT directly with encrypted sectors -- reuse with pc_data_ctx; NTFS/exFAT need the mount of 2.6).
 - Key generation UI (PQK1 files).
 
-Next: 2.8 Windows VM test script (test-signed driver: create via core, mount, write/read, dismount, tamper,
-hidden, backup header) -- the gate before any live machine; then 2.5c wizard + key-file UI.
+## 2.8 VM test -- tooling DONE (0.2.8, 2026-12-05); the VM run itself is Charles's (needs a VM + test signing)
+- pqvtool (paladin/pqvtool/pqvtool.c; Linux make target, Windows src/PaladinCore/PqvTool.vcxproj in the sln):
+  create (P, P+K, K, hidden, cascade, L4, fill), info, write-/verify-pattern on the decrypted data area,
+  dev-write/-verify on a raw file or volume (\\.\X: locked + dismounted first), keygen, tamper.
+  TEST tool: secrets on the command line (or --*-env). Exit 0/1 usage/2 core/3 mismatch/4 I/O.
+- paladin/tests/test_pqvtool.py: pqvtool against the independent reference (all 24 cascade x L4 both ways,
+  encrypted fill = encrypted zeros, hidden/backup/tamper, mode K / P+K, raw I/O, refusals); also under ASan
+  (found and fixed a key-buffer leak on the bad-key-password path).
+- paladin/tests/vm/Test-PaladinCrypt.ps1 (PS 5.1, ASCII/CRLF, sign before use) + README-VM.md: 10 offline cases
+  (CI runs them under Windows PowerShell 5.1 with the solution's pqvtool.exe) and 10 live cases (-ConfirmVM):
+  kernel write -> core verify and core write -> kernel read for every cascade x L4, outer + hidden, NTFS file
+  hash across remount, wrong password/PIM, damaged primary header + /m headerbak, mode K refused, legacy
+  VeraCrypt volume (Format /create SHA-512/AES) still mounts. Exit code = FAIL count.
+- CI: parse + PSScriptAnalyzer (errors fail), offline cases, Debug|x64 Mount+Format build, artifact
+  paladin-crypt-vmtest-x64 (Debug apps + Release driver unsigned + pqvtool + script + README).
+- FOUND (blocks Release apps outside Debug): NDEBUG builds of every app verify their own Authenticode signer
+  against the pinned upstream IDRIX certificate (Dlgcode.c VerifyModuleSignature, gpbSha512CodeSignCertFingerprint)
+  and abort otherwise; the Release_SkipOsDriverReqCheck (-TESTSIGNING) build refuses Windows 10+. So the VM
+  bundle uses Debug apps until 2.9 re-pins the fingerprint to the Paladin certificate (needs its .cer).
+- UNRUN here: the PS script (no PowerShell in the container; CI runs the offline half), every live case.
+
+Next: Charles runs the VM test (README-VM.md); all PASS gates 2.5c (wizard + key-file UI). 2.9 must re-pin the
+app signature check before any Release build can run.
 
 ## Phase 2 plan (Windows build host: VS 2022 + WDK, signing chain)
 | Step | Work | Gate |
@@ -164,8 +185,8 @@ hidden, backup header) -- the gate before any live machine; then 2.5c wizard + k
 | 2.5 | 2.5a key files DONE; 2.5b create/open in C core DONE; 2.5c wizard UI open | create/open round trip: PASS (core) |
 | 2.6 | DONE in code: user-mode open -> PcKeys in MOUNT_STRUCT -> PcBuildCryptoInfo; L4 in EncryptDataUnits | crypto path PASS (PaladinVolTest); live mount -> 2.8 |
 | 2.7 | DONE: reference XTS (independent ciphers) = VeraCrypt Tests.c CRCs = C (portable and Crypto.lib paths); V10/V11 | byte-exact: PASS |
-| 2.8 | Windows test script (test-first rule): create/mount/write/verify/dismount/tamper per mode, VM only | all PASS before any live machine |
-| 2.9 | Signing: EV cert + Partner Center for driver; Paladin-Sign for user-mode binaries | signed install on clean Win11 VM |
+| 2.8 | tooling DONE: pqvtool + Test-PaladinCrypt.ps1 (10 offline + 10 live cases), CI bundle | live: all PASS in a VM before any live machine (owed) |
+| 2.9 | Signing: re-pin VerifyModuleSignature to the Paladin cert; EV cert + Partner Center for driver; Paladin-Sign for user-mode binaries | Release apps start; signed install on clean Win11 VM |
 
 ## Push
 GitHub is linked (2026-12-04 14:12): Claude pushes to main directly; every push runs paladin-ci.

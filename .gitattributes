@@ -37,6 +37,7 @@ Sources	text eol=lf
 *.rc	text eol=crlf
 *.bat	text eol=crlf
 *.cmd	text eol=crlf
+paladin/tests/vm/*.ps1	text eol=crlf
 *.hhc	-text whitespace=cr-at-eol
 *.hhp	-text whitespace=cr-at-eol
 

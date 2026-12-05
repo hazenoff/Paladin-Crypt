@@ -6,6 +6,7 @@
   src/PaladinCore/PaladinCoreTest.vcxproj  console test: paladin/tests/c/test_vectors.c + PaladinCore + Crypto.lib
   src/PaladinCore/PaladinVolTest.vcxproj   console test of the mount crypto path: VeraCrypt Common/Crypto.c + Xts.c +
                                            PaladinVol.c (as the driver/apps compile them) vs the Paladin cascade
+  src/PaladinCore/PqvTool.vcxproj          pqvtool.exe, the 2.8 VM test tool (paladin/pqvtool/pqvtool.c)
 
 x64 only (Debug|x64, Release|x64): VeraCrypt builds its user-mode apps and Crypto.lib for x64/ARM64; ARM64 is not
 built or tested here, so no ARM64 configuration is claimed. Compiler settings mirror Crypto.vcxproj (/MT, /guard:cf,
@@ -22,6 +23,7 @@ NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/hazenoff/Paladin-Crypt")
 GUID_LIB = str(uuid.uuid5(NS, "project:PaladinCore")).upper()
 GUID_TEST = str(uuid.uuid5(NS, "project:PaladinCoreTest")).upper()
 GUID_VOLTEST = str(uuid.uuid5(NS, "project:PaladinVolTest")).upper()
+GUID_PQVTOOL = str(uuid.uuid5(NS, "project:PqvTool")).upper()
 GUID_CRYPTO = "993245CF-6B70-47EE-91BB-39F8FC6DC0E7"   # src/Crypto/Crypto.vcxproj (upstream project, unchanged)
 CORE_REL = r"..\..\paladin\core"
 DEFINES = "WIN32;_CRT_SECURE_NO_WARNINGS;ARGON2_NO_THREADS;HQC_ARCH_REF=1;PQCHQC_NAMESPACE_PREFIX=PC_HQC5_;USE_OQS_RANDOMBYTES"
@@ -125,6 +127,8 @@ def generate():
                                           extra_inc=r"..\Common;", extra_def=";WIN64;_CONSOLE;_CRT_NON_CONFORMING_SWPRINTFS"),
         "PaladinCoreTest.vcxproj": project("Application", GUID_TEST, "PaladinCoreTest",
                                            [r"..\..\paladin\tests\c\test_vectors.c"], test_items),
+        "PqvTool.vcxproj": project("Application", GUID_PQVTOOL, "pqvtool", [r"..\..\paladin\pqvtool\pqvtool.c"],
+                                   test_items, extra_def=";_CONSOLE"),
     }
 
 
@@ -141,7 +145,7 @@ def main():
                 os.makedirs(OUTDIR, exist_ok=True)
                 open(p, "wb").write(data)
         print("%s %s" % ("STALE" if (check and cur != data) else "OK   ", os.path.relpath(p, ROOT)))
-    print("lib guid {%s} test guid {%s} voltest guid {%s}" % (GUID_LIB, GUID_TEST, GUID_VOLTEST))
+    print("lib {%s} test {%s} voltest {%s} pqvtool {%s}" % (GUID_LIB, GUID_TEST, GUID_VOLTEST, GUID_PQVTOOL))
     return 1 if (check and bad) else 0
 
 

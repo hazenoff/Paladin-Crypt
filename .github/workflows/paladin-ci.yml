@@ -45,11 +45,17 @@ jobs:
         run: |
           make -C paladin/core -j4
           PC_CORE=paladin/core/build/libpccore.so python3 -I paladin/tests/test_core.py
+      # 2.8: pqvtool (the VM test's judge) against the independent reference, plain and under ASan/UBSan
+      - name: pqvtool vs reference
+        env: { PC_LIBOQS: /tmp/oqs/lib/liboqs.so }
+        run: PQVTOOL=paladin/core/build/pqvtool python3 -I paladin/tests/test_pqvtool.py
       - name: C vectors under ASan + UBSan
         run: |
           make -C paladin/core OUT=build-asan CC="gcc -fsanitize=address,undefined -fno-omit-frame-pointer" -j4
           A=$(python3 -I -c "import json;v={x['id']:x for x in json.load(open('paladin/vectors/vectors.json'))['vectors']};print(v['V1']['ms'],v['V1']['region_sha3_256'],v['V3']['ms'],v['V4']['ms'])")
           UBSAN_OPTIONS=halt_on_error=1 paladin/core/build-asan/test_vectors paladin/vectors $A
+          PC_LIBOQS=/tmp/oqs/lib/liboqs.so UBSAN_OPTIONS=halt_on_error=1 PQVTOOL=paladin/core/build-asan/pqvtool \
+            python3 -I paladin/tests/test_pqvtool.py
 
   windows-core:
     name: Windows - C core vectors (MSVC x64)
@@ -119,6 +125,46 @@ jobs:
           $id = @{}; foreach ($x in $v) { $id[$x.id] = $x }
           & $exe $id['V1'].ms $id['V10'].ct_sha3_256 $id['V11'].ct_sha3_256
           if ($LASTEXITCODE -ne 0) { throw "PaladinVolTest failed ($LASTEXITCODE)" }
+      # 2.8: the VM test script -- parse + PSScriptAnalyzer (errors fail), then its offline cases under Windows
+      # PowerShell 5.1 with the solution's pqvtool.exe (Win32 file I/O path). Live cases need a VM (driver).
+      - name: VM test script - parse + analyzer
+        shell: pwsh
+        run: |
+          $f = 'paladin/tests/vm/Test-PaladinCrypt.ps1'
+          $bytes = [IO.File]::ReadAllBytes($f)
+          if (@($bytes | Where-Object { $_ -gt 127 }).Count) { throw "$f is not ASCII" }
+          $t = $null; $e = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$t, [ref]$e)
+          if ($e.Count) { $e | ForEach-Object { "{0}: {1}" -f $_.Extent.StartLineNumber, $_.Message }; throw 'parse errors' }
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -ErrorAction Stop }
+          $r = Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning
+          $r | Format-Table -AutoSize RuleName, Severity, Line, Message | Out-String -Width 250
+          if (@($r | Where-Object Severity -eq 'Error').Count) { throw 'PSScriptAnalyzer errors' }
+      - name: VM test script - offline cases (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          & .\paladin\tests\vm\Test-PaladinCrypt.ps1 -BinDir src\PaladinCore\x64\Release -OfflineOnly -WorkDir "$env:RUNNER_TEMP\pcvm"
+          if ($LASTEXITCODE -ne 0) { throw "offline cases failed ($LASTEXITCODE)" }
+      # VM bundle: Release apps pin the upstream signing cert (Dlgcode.c VerifyModuleSignature, NDEBUG only), so the
+      # bundle carries the Debug|x64 Mount/Format apps until 2.9 re-pins it; the driver is Release (test-sign it).
+      - name: Build Mount + Format Debug|x64 (VM bundle)
+        run: msbuild src\VeraCrypt.sln /m "/t:Mount;Format" /p:Configuration=Debug /p:Platform=x64
+      - name: Assemble VM test bundle
+        shell: pwsh
+        run: |
+          $b = 'vmtest'
+          New-Item -ItemType Directory -Force $b | Out-Null
+          Copy-Item 'src\Debug\Setup Files\PaladinCrypt-x64.exe', 'src\Debug\Setup Files\PaladinCrypt Format-x64.exe', `
+            'src\Release\Setup Files\paladincrypt-x64.sys', 'src\PaladinCore\x64\Release\pqvtool.exe', `
+            'paladin\tests\vm\Test-PaladinCrypt.ps1', 'paladin\tests\vm\README-VM.md' $b -ErrorAction Stop
+          Get-ChildItem $b | Format-Table Name, Length
+      - name: Upload VM test bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: paladin-crypt-vmtest-x64
+          path: vmtest/
+          if-no-files-found: error
       # Setup, SetupDLL, COMReg and Portable exist only as Release|Win32 in the solution (found 2026-12-04).
       - name: Build solution Release|Win32 (installer projects)
         run: msbuild src\VeraCrypt.sln /m /p:Configuration=Release /p:Platform=Win32
@@ -132,4 +178,5 @@ jobs:
             src/Driver/x64/Release/paladincrypt.sys
             src/Driver/x64/Release/paladincrypt.inf
             src/PaladinCore/x64/Release/PaladinCoreTest.exe
+            src/PaladinCore/x64/Release/pqvtool.exe
           if-no-files-found: warn

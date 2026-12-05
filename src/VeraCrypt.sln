@@ -63,6 +63,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PaladinCoreTest", "PaladinC
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PaladinVolTest", "PaladinCore\PaladinVolTest.vcxproj", "{7C2DE8E0-14E8-5A2D-99A3-B5983C89D667}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "pqvtool", "PaladinCore\PqvTool.vcxproj", "{37A026F8-0FD4-5E7E-B002-8375C806D282}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -389,6 +391,22 @@ Global
 		{7C2DE8E0-14E8-5A2D-99A3-B5983C89D667}.ReleaseCustomEFI|Win32.ActiveCfg = Release|x64
 		{7C2DE8E0-14E8-5A2D-99A3-B5983C89D667}.ReleaseCustomEFI|x64.ActiveCfg = Release|x64
 		{7C2DE8E0-14E8-5A2D-99A3-B5983C89D667}.ReleaseCustomEFI|x64.Build.0 = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Debug|ARM64.ActiveCfg = Debug|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Debug|Win32.ActiveCfg = Debug|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Debug|x64.ActiveCfg = Debug|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Debug|x64.Build.0 = Debug|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release_SkipOsDriverReqCheck|ARM64.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release_SkipOsDriverReqCheck|Win32.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release_SkipOsDriverReqCheck|x64.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release_SkipOsDriverReqCheck|x64.Build.0 = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release|ARM64.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release|Win32.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release|x64.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.Release|x64.Build.0 = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.ReleaseCustomEFI|ARM64.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.ReleaseCustomEFI|Win32.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.ReleaseCustomEFI|x64.ActiveCfg = Release|x64
+		{37A026F8-0FD4-5E7E-B002-8375C806D282}.ReleaseCustomEFI|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

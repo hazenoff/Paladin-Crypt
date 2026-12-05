@@ -22,7 +22,11 @@ VCAVX2  := $(VC)/Crypto/Argon2/src/opt_avx2.c
 OBJS := $(CORE:%.c=$(OUT)/core/%.o) $(HQC:third_party/hqc5/%.c=$(OUT)/hqc/%.o) $(OUT)/mlkem.o $(OUT)/mldsa.o $(SLH:third_party/slhdsa-c/%.c=$(OUT)/slh/%.o) \
         $(OUT)/monocypher.o $(VCSRC:$(VC)/%.c=$(OUT)/vc/%.o) $(OUT)/vc/argon2_avx2.o
 
-all: $(OUT)/libpccore.so $(OUT)/test_vectors
+all: $(OUT)/libpccore.so $(OUT)/test_vectors $(OUT)/pqvtool
+
+# 2.8 VM test tool (paladin/pqvtool); the Windows build is src/PaladinCore/PqvTool.vcxproj
+$(OUT)/pqvtool: ../pqvtool/pqvtool.c $(filter-out $(OUT)/core/pc_testapi.o,$(OBJS))
+	$(CC) $(CFLAGS) -o $@ $^
 
 $(OUT)/test_vectors: ../tests/c/test_vectors.c $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $^
