@@ -42,7 +42,7 @@
     .\Test-PaladinCrypt.ps1 -BinDir C:\pc-vmtest -ConfirmVM
 
 .NOTES
-    Version 0.2.8.1 (Paladin Crypt r0008, Bastion). ASCII + CRLF; sign with Paladin-Sign before use (AllSigned).
+    Version 0.2.8.2 (Paladin Crypt r0008, Bastion). ASCII + CRLF; sign with Paladin-Sign before use (AllSigned).
 #>
 [CmdletBinding()]
 param(
@@ -57,7 +57,7 @@ param(
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
-$ScriptVersion = '0.2.8.1'
+$ScriptVersion = '0.2.8.2'
 
 $DriveLetter = $DriveLetter.ToUpperInvariant()
 $script:Results = New-Object System.Collections.Generic.List[object]
@@ -195,7 +195,7 @@ function Wait-Drive {
 }
 
 function Mount-Pc {
-    # Returns the Mount exit code. With -ExpectFail a successful mount is dismounted and reported by the caller.
+    # Returns the Mount exit code; on 0 waits for the drive letter and marks the volume mounted.
     param([string]$File, [string]$Password, [string]$PimValue = $Pim, [switch]$Backup, [string]$Hash)
     $a = @('/v', $File, '/l', $DriveLetter, '/p', $Password, '/q', '/s', '/nowaitdlg', 'y')
     if ($PimValue) { $a += @('/pim', $PimValue) }
